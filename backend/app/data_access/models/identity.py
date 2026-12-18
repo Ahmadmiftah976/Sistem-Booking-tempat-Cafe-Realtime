@@ -2,7 +2,8 @@
 
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint, Uuid
+from datetime import datetime
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.data_access.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -21,6 +22,19 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="user")
     reviews: Mapped[list["CustomerReview"]] = relationship(back_populates="user")
+    owned_organizations: Mapped[list["Organization"]] = relationship(back_populates="owner")
+    sessions: Mapped[list["AuthSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "auth_sessions"
+    __table_args__ = (Index("ix_auth_sessions_user_expiry", "user_id", "expires_at"),)
+
+    user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    token_digest: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user: Mapped[User] = relationship(back_populates="sessions")
 
 
 class BranchMembership(UUIDPrimaryKeyMixin, TimestampMixin, Base):

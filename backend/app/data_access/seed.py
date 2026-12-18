@@ -47,9 +47,23 @@ def _by_id_or_add(session: Session, model: type, key: str, **values):
 
 def seed_data(session: Session) -> dict[str, int]:
     """Insert the documented-scale demo catalog without duplicating stable IDs."""
+    user_specs = [
+        ("owner-sagara", "owner.sagara@example.test", "Demo Owner Sagara"),
+        ("owner-senja", "owner.senja@example.test", "Demo Owner Senja"),
+        ("admin-panakkukang", "admin.panakkukang@example.test", "Demo Admin Panakkukang"),
+        ("staff-losari", "staff.losari@example.test", "Demo Staff Losari"),
+        ("customer", "customer@example.test", "Demo Customer"),
+    ]
+    users: dict[str, User] = {}
+    for key, email, name in user_specs:
+        user = session.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = _by_id_or_add(session, User, key, name=name, email=email, password_hash=_new_disabled_password_hash())
+        users[key] = user
+
     organizations = [
-        _by_id_or_add(session, Organization, "sagara", name="Kopi Sagara Group"),
-        _by_id_or_add(session, Organization, "ruang-senja", name="Ruang Senja Coffee"),
+        _by_id_or_add(session, Organization, "sagara", name="Kopi Sagara Group", owner_id=users["owner-sagara"].id),
+        _by_id_or_add(session, Organization, "ruang-senja", name="Ruang Senja Coffee", owner_id=users["owner-senja"].id),
     ]
 
     branch_specs = [
@@ -70,27 +84,6 @@ def seed_data(session: Session) -> dict[str, int]:
         )
         for key, organization, name, address, timezone in branch_specs
     }
-
-    user_specs = [
-        ("owner-sagara", "owner.sagara@example.test", "Demo Owner Sagara"),
-        ("owner-senja", "owner.senja@example.test", "Demo Owner Senja"),
-        ("admin-panakkukang", "admin.panakkukang@example.test", "Demo Admin Panakkukang"),
-        ("staff-losari", "staff.losari@example.test", "Demo Staff Losari"),
-        ("customer", "customer@example.test", "Demo Customer"),
-    ]
-    users: dict[str, User] = {}
-    for key, email, name in user_specs:
-        user = session.scalar(select(User).where(User.email == email))
-        if user is None:
-            user = _by_id_or_add(
-                session,
-                User,
-                key,
-                name=name,
-                email=email,
-                password_hash=_new_disabled_password_hash(),
-            )
-        users[key] = user
 
     membership_specs = [
         ("owner-sagara", "panakkukang", "OWNER"),

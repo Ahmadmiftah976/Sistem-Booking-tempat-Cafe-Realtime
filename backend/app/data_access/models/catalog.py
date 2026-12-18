@@ -40,6 +40,7 @@ class CafeTable(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     operational_status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default=text("'ACTIVE'")
     )
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
     branch: Mapped["Branch"] = relationship(back_populates="tables")
     bookings: Mapped[list["Booking"]] = relationship(

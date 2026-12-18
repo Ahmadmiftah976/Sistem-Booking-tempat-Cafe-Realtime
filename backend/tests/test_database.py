@@ -26,7 +26,8 @@ from app.data_access.seed import seed_data
 
 
 def add_branch_graph(session):
-    organization = Organization(name="Integration Test Cafe")
+    owner = User(name="Test Owner", email=f"owner-{uuid4()}@example.test", password_hash="test-hash")
+    organization = Organization(name="Integration Test Cafe", owner=owner)
     branch = Branch(
         organization=organization,
         name="Integration Test Branch",
@@ -36,7 +37,7 @@ def add_branch_graph(session):
     user = User(name="Test Customer", email=f"test-{uuid4()}@example.test", password_hash="test-hash")
     table = CafeTable(branch=branch, table_code=f"T-{uuid4().hex[:8]}", capacity=4)
     menu = MenuItem(branch=branch, name="Test Coffee", price=Decimal("25000.00"))
-    session.add_all([organization, branch, user, table, menu])
+    session.add_all([owner, organization, branch, user, table, menu])
     session.flush()
     return organization, branch, user, table, menu
 
@@ -133,7 +134,9 @@ def test_check_constraints_reject_invalid_capacity(db_session) -> None:
 
 
 def test_crud_operations(db_session) -> None:
-    organization = Organization(name="CRUD Before")
+    owner = User(name="CRUD Owner", email=f"owner-{uuid4()}@example.test", password_hash="test-hash")
+    organization = Organization(name="CRUD Before", owner=owner)
+    db_session.add(owner)
     db_session.add(organization)
     db_session.flush()
     identifier = organization.id

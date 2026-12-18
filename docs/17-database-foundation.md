@@ -12,7 +12,7 @@ Dokumen ini mencatat setup database aktual untuk milestone database. Struktur ta
 
 ## Model dan integritas
 
-Ada 12 tabel: `organizations`, `branches`, `users`, `branch_memberships`, `cafe_tables`, `menu_items`, `bookings`, `booking_items`, `payments`, `audit_logs`, `customer_reviews`, dan `realtime_outbox`.
+Schema awal berisi 12 tabel (`organizations`, `branches`, `users`, `branch_memberships`, `cafe_tables`, `menu_items`, `bookings`, `booking_items`, `payments`, `audit_logs`, `customer_reviews`, dan `realtime_outbox`). Milestone 3 menambahkan `auth_sessions`, menjadi 13 tabel.
 
 Semua tabel menggunakan UUID primary key dan `created_at` timezone-aware. Uang disimpan sebagai `NUMERIC(12,2)`. Schema mencakup primary/foreign keys, uniqueness, checks untuk status dan rentang/nilai, serta index yang mendukung query availability, cabang-menu, dan pending outbox. `Booking.review` adalah relasi satu-ke-satu melalui unique `booking_id`; `Booking.payments` adalah satu-ke-banyak.
 
@@ -28,7 +28,7 @@ Alembic ada pada `backend/alembic.ini`; `env.py` mengambil URL dari settings, bu
 .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini check
 ```
 
-Revision awal membangun 12 tabel. Revision berikutnya menyelaraskan index menu gabungan dengan rancangan query. Tidak ada tabel yang dibuat manual.
+Revision awal membangun 12 tabel. Revision berikutnya menyelaraskan index menu gabungan dengan rancangan query. Revision `f3a9c120b641` menambah session dan ownership/deactivation fields untuk authentication dan master data. Tidak ada tabel yang dibuat manual.
 
 ## Database development dan seed
 
@@ -38,7 +38,7 @@ Revision awal membangun 12 tabel. Revision berikutnya menyelaraskan index menu g
 .\.venv\Scripts\python.exe backend/scripts/seed_demo_data.py
 ```
 
-Seeder memakai UUID stabil dan pemeriksaan record sebelum insert. Ia menghasilkan dua organization, tiga branch, lima user, lima membership, sembilan meja dan sembilan menu. Seed user menyimpan hash PBKDF2 untuk secret acak yang tidak disimpan; tidak ada password demo dan akun tersebut belum dapat login.
+Seeder memakai UUID stabil dan pemeriksaan record sebelum insert. Ia menghasilkan dua organization, tiga branch, lima user, lima membership, sembilan meja dan sembilan menu. Seed user menyimpan hash PBKDF2 untuk secret acak yang tidak disimpan; tidak ada password demo dan akun tersebut tidak dapat login.
 
 ## Integration tests
 

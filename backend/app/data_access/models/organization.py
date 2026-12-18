@@ -11,9 +11,12 @@ from app.data_access.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixi
 class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "organizations"
 
+    owner_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
     branches: Mapped[list["Branch"]] = relationship(back_populates="organization")
+    owner: Mapped["User"] = relationship(back_populates="owned_organizations")
 
 
 class Branch(UUIDPrimaryKeyMixin, TimestampMixin, Base):

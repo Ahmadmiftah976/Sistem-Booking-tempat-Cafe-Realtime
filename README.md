@@ -75,7 +75,7 @@ Jalankan dari root repository setelah memastikan PostgreSQL aktif dan `DATABASE_
 .\.venv\Scripts\python.exe backend/scripts/seed_demo_data.py
 ```
 
-Alembic membuat dan memperbarui schema; jangan buat tabel manual. Seeder aman dijalankan berulang. Akun seed memiliki hash acak tanpa password demo, sehingga belum dapat dipakai untuk login sebelum autentikasi diimplementasikan.
+Alembic membuat dan memperbarui schema; jangan buat tabel manual. Seeder aman dijalankan berulang. Akun seed memiliki hash acak tanpa password demo, sehingga tidak dapat digunakan untuk login.
 
 ## Integration test database
 
@@ -95,5 +95,18 @@ Perintah berikut memakai interpreter virtual environment proyek:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+## Authentication dan master data (Milestone 3)
+
+Atur `SECRET_TOKEN` lokal menjadi string acak minimal 32 karakter. Jangan mencetak atau meng-commit nilainya. Registrasi hanya membuat akun CUSTOMER; payload registrasi tidak dapat menetapkan role. Membuat organization mensyaratkan akun yang sudah menjadi OWNER. Owner pertama diprovisikan melalui CLI lokal tepercaya `python backend/scripts/provision_first_owner.py` (terbatas ke database `cafeseat_dev`); jalur ini tidak tersedia lewat registrasi publik. OWNER membuat branch dan menetapkan membership STAFF/BRANCH_ADMIN. BRANCH_ADMIN mengelola meja/menu pada branch yang ditugaskan. Organization/table/menu dinonaktifkan secara lunak agar relasi historis tetap utuh.
+
+Bearer token bersifat opaque, berumur `ACCESS_TOKEN_EXPIRE_MINUTES`, dan hanya HMAC digest yang disimpan ke `auth_sessions`; logout mencabut sesi. Password disimpan sebagai hash scrypt. Setelah memperbarui kode, jalankan migration pada `cafeseat_dev`:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini check
+```
+
+Jalankan suite regresi dan API dengan perintah python -m pytest dari virtual environment proyek; semua integration test hanya boleh memakai `cafeseat_test`. Dokumentasi endpoint lengkap tersedia di Swagger `/docs` dan `docs/06-api-contract.md`.
 
 Dependency pengujian (`pytest` dan `httpx2`) tercantum di `backend/requirements-dev.txt`, yang juga memasang dependency aplikasi dari `backend/requirements.txt`.

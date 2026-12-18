@@ -85,6 +85,33 @@ Sandbox awal menolak akses indeks paket dan request TestClient/loopback. Instala
 - Uvicorn berjalan sementara pada loopback port 8766. HTTP nyata: `/health/live` 200, `/health/ready` 200 dengan `{"status":"ok","database":"ready"}`, `/docs` 200 berisi Swagger UI, dan `/openapi.json` 200 memuat path readiness.
 - PostgreSQL menunjukkan revision Alembic `d762c8f4e672` sebagai head dan schema konsisten dengan metadata. Tidak ada commit yang dibuat.
 
+## Hasil Milestone 3 — Authentication & Master Data (19 Desember 2026)
+
+### Implementasi dan keputusan schema
+
+- Branch kerja: `feat/auth-master-data`. Tidak ada commit/push/merge. Implementasi memanfaatkan FastAPI, Pydantic, SQLAlchemy synchronous dan PostgreSQL yang telah tersedia; tidak ada dependency aplikasi tambahan. `requirements.txt` tidak berubah.
+- Authentication: register/login mengeluarkan opaque bearer token; yang disimpan hanya HMAC-SHA256 digest pada tabel `auth_sessions`. Sesi memiliki masa berlaku configurable dan logout mencabutnya. Password baru memakai salted scrypt melalui standard library; verifier tetap mendukung PBKDF2 untuk kompatibilitas akun seed. API response models menghapus `password_hash` dan owner UUID dari response.
+- Login/register dibatasi secara per-IP dan per proses (10/20 request per menit). Deployment multi-worker perlu shared rate-limit store. Registrasi hanya membuat CUSTOMER; create organization mewajibkan OWNER existing. First owner dibuat lewat CLI lokal tepercaya `backend/scripts/provision_first_owner.py`, dibatasi untuk `cafeseat_dev`.
+- Schema tambahan disetujui oleh instruksi milestone karena ERD belum mendukung organization ownership, session revocation dan deactivation: `organizations.owner_id`, `organizations.is_active`, `cafe_tables.is_active`, tabel `auth_sessions`. Migration `f3a9c120b641` mengisi owner existing dari membership OWNER pertama berdasarkan UUID branch dan gagal secara transaksional jika tidak dapat memetakan organization. Organization/table/branch/menu dihapus secara soft delete/deactivation.
+- OWNER mengelola organisasi, cabang dan membership STAFF/BRANCH_ADMIN; BRANCH_ADMIN dapat mengelola meja dan menu di cabangnya; STAFF/CUSTOMER ditolak untuk mutasi katalog. Public listing hanya mengembalikan entitas aktif/tersedia. Booking, payment, dashboard dan realtime tetap di luar milestone.
+
+### Verifikasi aktual
+
+- `alembic upgrade head` pada `cafeseat_dev`: berhasil; current revision `f3a9c120b641 (head)`.
+- `alembic check`: `No new upgrade operations detected.`
+- Inspeksi PostgreSQL read-only menunjukkan 13 tabel aplikasi (ditambah `alembic_version`) dan seluruh 2 organization existing memiliki owner terisi.
+- `pytest -q`: **21 passed** pada `cafeseat_test`. Meliputi semua 14 regression test sebelumnya, 5 security/OpenAPI checks, dan 2 database-backed API test untuk auth, role/object scope, branch isolation, membership, table/menu CRUD dan soft delete.
+- API OpenAPI berisi 17 path (15 path `/api/v1` ditambah health readiness/liveness) untuk auth, organization, branch, membership, table dan menu. Uvicorn dijalankan sementara di loopback port 8767; HTTP aktual: `/health/live` 200, `/health/ready` 200 (`database: ready`), dan `/docs` 200. TestClient API menguji request/response, termasuk response password-free. Proses Uvicorn dihentikan setelah verifikasi.
+- Pemeriksaan Git final review: 23 file relevan (14 modified, 9 file baru); semuanya akan di-stage untuk review commit. `.env` tidak tracked; `.env.example` tracked. `.venv`, `__pycache__` dan `.pytest_cache` cocok dengan aturan ignore; `git diff --check` lulus. Tidak ada credential/secret yang ditambahkan. Setelah review, staging berisi 23 file tanpa commit.
+
+### File milestone
+
+- Schema/API: `backend/app/presentation/schemas.py`, `backend/app/presentation/routes/auth_master_data.py`, `backend/app/main.py`.
+- Password/session/bootstrap support: `backend/app/business_logic/security.py`, `backend/app/business_logic/provisioning.py`, `backend/scripts/provision_first_owner.py`.
+- ORM dan migration: `backend/app/data_access/models/{identity,organization,catalog}.py`, `backend/app/data_access/seed.py`, `backend/migrations/versions/f3a9c120b641_auth_and_master_data.py`.
+- Tests: `backend/tests/test_auth_master_data_api.py`, `backend/tests/test_auth_master_data_contracts.py`, dan update `backend/tests/test_database.py`.
+- Docs: README, API contract, ERD, decisions, database foundation, audit log ini, dan `docs/18-milestone-3-auth-master-data.md`.
+
 ### File milestone
 
 - Model: `backend/app/data_access/models/` (12 entitas), koneksi/session `backend/app/data_access/database.py`.

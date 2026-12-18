@@ -11,6 +11,7 @@ Gunakan UUID sebagai primary key. Gunakan `NUMERIC/DECIMAL` untuk harga/uang, bu
 | Tabel | Fungsi |
 |---|---|
 | `organizations` | Identitas pemilik/perusahaan kafe. |
+| `auth_sessions` | Bearer session digest, expiry dan revocation. |
 | `branches` | Lokasi cabang, alamat, timezone dan status aktif. |
 | `users` | Akun pelanggan dan pengelola. |
 | `branch_memberships` | Relasi user, cabang dan role. |
@@ -28,6 +29,8 @@ Gunakan UUID sebagai primary key. Gunakan `NUMERIC/DECIMAL` untuk harga/uang, bu
 ```mermaid
 erDiagram
     ORGANIZATIONS ||--o{ BRANCHES : owns
+    USERS ||--o{ ORGANIZATIONS : owns
+    USERS ||--o{ AUTH_SESSIONS : authenticates
     USERS ||--o{ BRANCH_MEMBERSHIPS : has
     BRANCHES ||--o{ BRANCH_MEMBERSHIPS : assigns
     BRANCHES ||--o{ CAFE_TABLES : has
@@ -45,7 +48,9 @@ erDiagram
 
     ORGANIZATIONS {
       uuid id PK
+      uuid owner_id FK
       string name
+      boolean is_active
       datetime created_at
     }
     BRANCHES {
@@ -75,6 +80,15 @@ erDiagram
       string table_code
       int capacity
       string operational_status
+      boolean is_active
+    }
+    AUTH_SESSIONS {
+      uuid id PK
+      uuid user_id FK
+      string token_digest UK
+      datetime expires_at
+      datetime revoked_at
+      datetime created_at
     }
     MENU_ITEMS {
       uuid id PK
@@ -162,6 +176,8 @@ erDiagram
 ## 5. Relasi
 
 - Organization 1:N Branch.
+- User 1:N Organization sebagai owner (scope OWNER).
+- User 1:N AuthSession; sesi berisi HMAC token digest, expiry dan waktu revokasi.
 - Branch 1:N CafeTable.
 - Branch 1:N MenuItem.
 - User N:M Branch melalui BranchMembership.
@@ -202,7 +218,7 @@ Jika query menemukan baris, meja tidak tersedia untuk slot yang diminta. `PENDIN
 
 ## 9. Implementasi SQLAlchemy CafeSeat
 
-Implementasi milestone database berada di `backend/app/data_access/models/` dan mencakup seluruh 12 entitas dalam ERD. Semua primary key menggunakan UUID; semua tabel mempunyai `created_at` bertipe timestamp dengan zona waktu dan nilai default server. Harga dan snapshot harga menggunakan `NUMERIC(12,2)`.
+Implementasi milestone database berada di `backend/app/data_access/models/` dan mencakup seluruh 12 entitas awal dalam ERD. Milestone 3 menambah tabel `auth_sessions` (total 13), `organizations.owner_id`, `organizations.is_active`, dan `cafe_tables.is_active`; perubahan dilakukan lewat migration `f3a9c120b641`. Organization dimiliki satu user, sehingga akses OWNER dapat diverifikasi tanpa mengandalkan membership cabang. Migration mengisi owner existing dari membership OWNER; migration berhenti dengan error bila organisasi lama tidak punya owner yang dapat dipetakan.
 
 Constraint database mencakup email dan booking code unik; satu membership per pasangan user/cabang; satu review per booking; kode meja unik per cabang; quantity, capacity, guest count, rating, harga, payment amount, rentang waktu, status terpilih, similarity score, dan retry count dibatasi dengan CHECK constraint. Index booking mengikuti query availability; menu memakai index gabungan `(branch_id, is_available)` dan outbox memakai `(published_at, created_at)`.
 

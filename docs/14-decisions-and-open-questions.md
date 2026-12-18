@@ -23,6 +23,9 @@ Dokumen ini membedakan keputusan yang sudah ditetapkan dengan konfigurasi contoh
 | Audit log | namedtuple, ABC, Counter, defaultdict, set dan persistensi DB. |
 | AI Evaluator | Mock/simulasi untuk ulasan pelanggan. |
 | Retry/fallback | Exponential backoff maksimal tiga retry, fallback lokal. |
+| Authentication (Milestone 3) | Opaque bearer token acak; server menyimpan HMAC-SHA256 digest saja dalam `auth_sessions`; expiry dari `ACCESS_TOKEN_EXPIRE_MINUTES`; logout mencabut sesi. `SECRET_TOKEN` minimal 32 karakter dan dipakai sebagai HMAC key. Password memakai scrypt dari standard library Python. |
+| Organization owner | Tepat satu `users.owner_id` per organization. OWNER yang sudah diprovisikan dapat membuat organization tambahan; akun CUSTOMER hasil registrasi publik tidak dapat membuat organization atau mendapat role. Owner pertama dibuat melalui `backend/scripts/provision_first_owner.py` pada database development melalui akses lokal tepercaya. Authorization OWNER memeriksa field `owner_id`, bukan branch membership. Nilai role OWNER lama pada `branch_memberships` dipertahankan sebagai data migrasi, tetapi tidak memberikan akses OWNER. Owner existing saat migration dipetakan dari membership role OWNER pertama berdasarkan UUID branch. |
+| Deactivation | Organization dan table menggunakan flag `is_active`; branch tetap memakai flag yang sudah ada; menu dideaktivasi melalui `is_available=false`. Riwayat tidak dihapus. |
 | CSR/SSR | Halaman `/csr` dan `/ssr`; uji Lighthouse Fast 3G. |
 
 ## 2. Konfigurasi contoh (belum tentu nilai final)

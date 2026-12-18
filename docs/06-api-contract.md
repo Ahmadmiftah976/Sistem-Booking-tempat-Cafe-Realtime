@@ -34,7 +34,9 @@ Backend harus memuat data dan menyimpan perubahan melalui repository/database. J
 |---|---|---|
 | POST | `/api/v1/auth/register` | Registrasi. |
 | POST | `/api/v1/auth/login` | Login. |
+| POST | `/api/v1/auth/logout` | Revoke bearer session aktif. |
 | GET | `/api/v1/me` | Profil pengguna aktif. |
+| PATCH | `/api/v1/me` | Memperbarui nama profil sendiri. |
 | POST | `/api/v1/bookings` | Membuat booking `PENDING_PAYMENT` dan item menu. |
 | GET | `/api/v1/bookings/{booking_id}` | Detail booking milik pengguna/role berwenang. |
 | GET | `/api/v1/me/bookings` | Riwayat booking pelanggan. |
@@ -64,6 +66,10 @@ Backend harus memuat data dan menyimpan perubahan melalui repository/database. J
 | POST | `/api/v1/reviews/{id}/evaluate` | Evaluasi ulasan dengan AI Evaluator simulasi. |
 
 Endpoint tambahan boleh ditambahkan untuk memenuhi kebutuhan teknis, tetapi perubahan harus didokumentasikan dan dites.
+
+### Endpoint tersedia pada Milestone 3
+
+`/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/me` (GET/PATCH), `/api/v1/organizations` (GET/POST) dan `/api/v1/organizations/{organization_id}` (GET/PATCH/DELETE), `/api/v1/branches` (GET/POST) dan `/api/v1/branches/{branch_id}` (GET/PUT/DELETE), membership branch (GET/PUT/DELETE), tabel branch (GET/POST) dan `/api/v1/tables/{table_id}` (GET/PUT/DELETE/status PATCH), menu branch (GET/POST) dan `/api/v1/menus/{menu_id}` (GET/PUT/DELETE). Organization, branch, table, dan menu delete adalah deactivation/soft delete.
 
 ## 5. Contoh request membuat booking
 
