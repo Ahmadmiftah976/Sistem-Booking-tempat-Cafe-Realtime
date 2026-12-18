@@ -1,0 +1,32 @@
+﻿"""Environment-backed application settings."""
+
+from functools import lru_cache
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Configuration shared by API components, with secrets kept out of logs."""
+
+    app_env: str = "development"
+    database_url: SecretStr | None = None
+    database_test_url: SecretStr | None = None
+    secret_token: SecretStr | None = None
+    access_token_expire_minutes: int = 30
+    payment_session_duration_minutes: int = 5
+    websocket_url: str = "ws://localhost:3001"
+    redis_url: str | None = None
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+@lru_cache
+
+def get_settings() -> Settings:
+    """Return cached process settings; tests can clear this cache when needed."""
+    return Settings()

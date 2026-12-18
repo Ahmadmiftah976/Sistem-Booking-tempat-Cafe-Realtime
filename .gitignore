@@ -1,0 +1,27 @@
+﻿# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local secrets and databases
+.env
+.env.*
+!.env.example
+*.sqlite3
+
+# JavaScript
+node_modules/
+.next/
+dist/
+build/
+
+# Logs and local editor state
+logs/*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
