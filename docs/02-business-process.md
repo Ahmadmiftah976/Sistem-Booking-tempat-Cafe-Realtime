@@ -80,10 +80,12 @@ flowchart TD
 
 ## 5. Alur pembayaran gagal/expired/konflik
 
-- Jika pengguna memilih simulasi gagal, payment menjadi `FAILED`; booking belum confirmed dan tetap tidak memblokir meja. Kebijakan pembuatan payment session ulang harus mengikuti keputusan konfigurasi yang disetujui.
+- Jika pengguna memilih simulasi gagal, payment menjadi `FAILED`; booking belum confirmed dan tetap tidak memblokir meja. Pengguna dapat meminta attempt baru; hanya satu payment berstatus `PENDING` diperbolehkan untuk satu booking pada satu waktu.
 - Jika deadline terlewati, payment dan booking menjadi `EXPIRED`.
 - Jika pengguna menekan tombol setelah deadline, backend menolak walaupun countdown browser belum sempat berubah.
-- Jika pelanggan lain lebih dahulu mengonfirmasi booking pada slot overlap, konfirmasi berikutnya ditolak. Tandai payment `REJECTED` atau `FAILED_CONFLICT` sesuai enum final dan booking `REJECTED`.
+- Jika pelanggan lain lebih dahulu mengonfirmasi booking pada slot overlap, konfirmasi berikutnya ditolak dengan payment dan booking `REJECTED`.
+
+Pada implementasi Milestone 4, durasi sesi adalah konfigurasi server `PAYMENT_SESSION_DURATION_MINUTES` (default lokal 5 menit), dan batas retry opsional adalah `PAYMENT_MAX_ATTEMPTS` (tidak dibatasi bila tidak diatur). Worker expiry adalah command satu kali yang aman dijalankan ulang; scheduler eksternal menentukan intervalnya.
 - Booking gagal tidak boleh mengubah availability meja.
 
 ## 6. Operasional staff

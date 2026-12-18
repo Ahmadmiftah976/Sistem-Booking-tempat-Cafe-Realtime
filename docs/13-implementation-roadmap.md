@@ -8,8 +8,8 @@ Urutan ini menyarankan pembangunan fondasi sebelum fitur yang memiliki dependens
 | 2. Desain | Use Case, Activity/Sequence, Class Diagram, ERD, wireframe dan arsitektur. | Paket desain yang konsisten. |
 | 3. Fondasi | Git, environment, FastAPI, frontend Next.js, PostgreSQL, migration dan layered architecture. | Semua service dapat dijalankan dan backend terhubung DB. |
 | 4. Master data | Authentication, organisasi, cabang, membership, meja, menu dan CRUD. | Data multi-cabang dapat dikelola dengan hak akses. |
-| 5. Availability & booking | Search availability, pilih jadwal, kapasitas, minimum menu, booking pending. | Aturan BR-01, BR-02, BR-07, BR-08, BR-09 tervalidasi. |
-| 6. Pembayaran | Payment session, countdown, expiration worker, konfirmasi atomik dan konflik. | Tidak ada double booking; pending tetap tidak mengunci meja. |
+| 5. Availability & booking | Search availability, pilih jadwal, kapasitas, minimum menu, booking pending. | Selesai di Milestone 4; PostgreSQL API tests lulus. |
+| 6. Pembayaran | Payment session, countdown UI, expiration worker, konfirmasi atomik dan konflik. | Engine backend selesai di Milestone 4; UI countdown belum dibuat. |
 | 7. Realtime | Socket.IO, room cabang, outbox, Redis opsional dan monitoring. | Update terlihat pada klien lain setelah commit. |
 | 8. Operasional | Check-in, checkout, cleaning, dashboard dan laporan. | Alur booking hingga meja siap digunakan kembali. |
 | 9. Materi tambahan | Audit log, SOLID evidence, AI Evaluator, retry/fallback dan CSR/SSR. | Sepuluh materi praktikum terintegrasi. |

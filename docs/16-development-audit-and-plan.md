@@ -120,3 +120,23 @@ Sandbox awal menolak akses indeks paket dan request TestClient/loopback. Instala
 - Readiness: `backend/app/presentation/routes/database_health.py`.
 - Integration tests: `backend/tests/conftest.py`, `backend/tests/test_database.py`, dan health tests.
 - Runbook: `docs/17-database-foundation.md`, `README.md`, serta update pada dokumen ERD ini.
+
+## Hasil Milestone 4 — Booking & Payment Engine (19 Desember 2026)
+
+### Implementasi
+
+- Branch kerja tetap `feat/booking-payment`, HEAD dasar `eaf22a2`; tidak ada commit, push, atau merge.
+- Availability, booking, payment simulation, payment retry session, expiration service/worker dan API dibuat di lapisan presentation/business_logic/data_access. Konfirmasi mengunci payment, booking, dan meja, memvalidasi ulang slot serta payment, lalu menyimpan payment, booking, dan outbox dalam satu transaksi. Simulation hanya aktif pada APP_ENV development/demo/test dan tidak memakai gateway.
+- Aturan mengikuti `docs/03-business-rules-and-states.md`: pending tidak memblokir meja; quantity minimum `ceil(capacity/2)` berdasarkan total quantity; harga disimpan sebagai snapshot; booking/payment expire menurut waktu server; konflik konfirmasi membuat kedua status REJECTED.
+- Config payment: `PAYMENT_SESSION_DURATION_MINUTES` default 5; `PAYMENT_MAX_ATTEMPTS` opsional (tanpa batas saat unset). Hanya satu payment PENDING per booking ditegakkan oleh partial unique PostgreSQL index. Pembuatan ulang sesi aktif mengembalikan sesi yang sama; payment terminal idempotent.
+- Migration additive `b4c7e82d1f03` menambahkan unique transaction reference, status/deadline index, dan partial unique index. Revision `c91d3a6e4b20` menambahkan urutan attempt payment, extension `btree_gist`, dan exclusion constraint database terhadap overlap. Tidak ada tabel baru. Head `c91d3a6e4b20` diterapkan pada `cafeseat_dev`; alembic check bersih.
+- Uvicorn berjalan dan diverifikasi lewat HTTP nyata: `/health/live`, `/health/ready`, dan `/docs` masing-masing 200; OpenAPI memuat 25 path.
+
+### Regression dan integration testing
+
+- `python -m pytest -q --tb=short`: **39 passed** pada `cafeseat_test`.
+- Coverage baru: validasi kapasitas/minimum/menu/time, harga snapshot, availability overlap dan meja operasional, IDOR/branch scope, retry/idempotency, payment expiry dan tampering, unique constraints, transaksi double-confirmation concurrent, serta worker expiry concurrent/idempotent.
+- Dua test concurrency memakai thread dan koneksi PostgreSQL independen; satu mengonfirmasi dua booking pada meja/slot sama, satu menjalankan dua batch worker expiry serentak.
+- Fixture test sekarang menjalankan migration penuh ke head pada `cafeseat_test` dan menolak database selain target test. Database development hanya menerima migration yang diminta; pengujian tidak menulis ke sana. PostgreSQL development read-only verification mengonfirmasi 13 tabel, `attempt_number`, unique payment constraints, kedua payment index, extension `btree_gist`, dan exclusion constraint.
+- Uvicorn final dijalankan sementara pada port loopback 8871: `/health/live`, `/health/ready`, dan `/docs` semuanya 200; Swagger UI tersedia dan OpenAPI memuat 25 path, termasuk 8 path booking/payment.
+- Perubahan belum di-commit. Tidak memulai frontend, booking UI, payment gateway, realtime server, dashboard, cancellation atau operasional meja.

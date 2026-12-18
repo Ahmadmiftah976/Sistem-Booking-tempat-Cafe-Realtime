@@ -26,11 +26,14 @@
 | T-08 | Pembayaran setelah deadline. | Payment dan booking `EXPIRED`. |
 | T-09 | Slot sudah confirmed oleh booking lain. | Konfirmasi kedua ditolak; tidak ada double booking. |
 | T-10 | Dua request konfirmasi bersamaan untuk meja/slot sama. | Tepat satu booking berhasil `CONFIRMED`. |
+
 | T-11 | Menu berasal dari cabang lain. | Request ditolak. |
 | T-12 | Staff cabang A mengubah meja cabang B. | `403 Forbidden`. |
 | T-13 | Booking `CONFIRMED` check-in. | Booking `CHECKED_IN`; label meja `OCCUPIED`. |
 | T-14 | Checkout lalu cleaning selesai. | Meja bisa kembali dihitung `AVAILABLE` bila slot bebas dan meja aktif. |
 | T-15 | Dua klien pada room cabang sama; satu booking confirmed. | Kedua klien menerima event perubahan. |
+
+Milestone 4 mengimplementasikan test aturan booking/payment yang berlaku pada API/service. Integration test konkurensi memakai dua PostgreSQL session/thread independen pada `cafeseat_test`, bukan mock; worker expiry diuji dua batch worker bersamaan dan pemanggilan ulang.
 
 ## 3. Retry/fallback test
 

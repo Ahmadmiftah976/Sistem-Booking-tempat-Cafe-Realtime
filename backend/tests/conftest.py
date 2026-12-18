@@ -1,6 +1,10 @@
 """PostgreSQL-only integration fixtures isolated from development data."""
 
+from pathlib import Path
+
 import pytest
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
@@ -22,10 +26,17 @@ def test_engine():
             if current_database != "cafeseat_test":
                 pytest.fail("Refusing to run integration tests outside cafeseat_test")
         Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        with engine.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
+        alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        with engine.connect() as connection:
+            alembic_config.attributes["connection"] = connection
+            command.upgrade(alembic_config, "head")
         yield engine
     finally:
         Base.metadata.drop_all(engine)
+        with engine.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
         engine.dispose()
 
 

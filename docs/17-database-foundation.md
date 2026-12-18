@@ -28,7 +28,7 @@ Alembic ada pada `backend/alembic.ini`; `env.py` mengambil URL dari settings, bu
 .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini check
 ```
 
-Revision awal membangun 12 tabel. Revision berikutnya menyelaraskan index menu gabungan dengan rancangan query. Revision `f3a9c120b641` menambah session dan ownership/deactivation fields untuk authentication dan master data. Tidak ada tabel yang dibuat manual.
+Revision awal membangun 12 tabel. Revision berikutnya menyelaraskan index menu gabungan dengan rancangan query. Revision `f3a9c120b641` menambah session dan ownership/deactivation fields untuk authentication dan master data. Revision `b4c7e82d1f03` menambahkan unique transaction reference, partial unique satu payment pending per booking, dan index status/deadline. Revision `c91d3a6e4b20` menambahkan `payments.attempt_number` (dengan backfill), mengaktifkan `btree_gist`, dan menambahkan exclusion constraint anti-overlap untuk booking confirmed/checked-in. Migration diuji melalui database test dari riwayat Alembic penuh dan diterapkan pada `cafeseat_dev`; tidak ada tabel yang dibuat manual.
 
 ## Database development dan seed
 
@@ -54,4 +54,4 @@ Script memeriksa lalu membuat `cafeseat_test` hanya jika belum ada; ia tidak per
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Tes mencakup koneksi, pembuatan model/relasi, foreign key cabang, unique dan check constraint, CRUD, composite foreign key meja-cabang, seed idempotent, serta readiness API. Tidak ada test yang menggunakan database development untuk operasi tulis.
+Tes mencakup koneksi, pembuatan model/relasi, foreign key cabang, unique dan check constraint, CRUD, composite foreign key meja-cabang, seed idempotent, readiness API, booking/payment, serta transaksi concurrency nyata pada PostgreSQL. Tidak ada test yang menggunakan database development untuk operasi tulis.

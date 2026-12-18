@@ -32,6 +32,7 @@ Kumpulan dokumen Markdown ini menjadi konteks, aturan, dan batasan bagi AI agent
 | `docs/15-glossary.md` | Istilah domain dan status penting. |
 | `docs/16-development-audit-and-plan.md` | Audit awal, milestone, dan hasil aktual implementasi. |
 | `docs/17-database-foundation.md` | Konfigurasi PostgreSQL, model SQLAlchemy, Alembic, seed dan integration tests. |
+| `docs/19-milestone-4-booking-payment.md` | Implementasi dan bukti verifikasi booking/payment engine. |
 
 ## Konteks dan status dokumen
 
@@ -85,6 +86,25 @@ Tes memakai database terpisah bernama `cafeseat_test`. Buat database tersebut se
 .\.venv\Scripts\python.exe backend/scripts/create_test_database.py
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+## Booking & payment engine (Milestone 4)
+
+Setelah PostgreSQL tersedia dan migration terpasang, jalankan API seperti biasa dengan Uvicorn. Availability dapat dilihat tanpa login; pembuatan booking dan simulasi payment memerlukan bearer token. Payment simulation hanya aktif pada `APP_ENV=development`, `demo`, atau `test` dan tidak terhubung ke payment gateway.
+
+Pengaturan opsional pada `.env`:
+
+```dotenv
+PAYMENT_SESSION_DURATION_MINUTES=5
+# PAYMENT_MAX_ATTEMPTS=3
+```
+
+`PAYMENT_MAX_ATTEMPTS` bila tidak diatur tidak membatasi jumlah attempt, tetapi hanya satu payment PENDING diizinkan per booking. Setiap invocation expiry worker memproses satu batch; jalankan berulang menggunakan Task Scheduler/cron sesuai kebutuhan:
+
+```powershell
+.\.venv\Scripts\python.exe backend/scripts/expire_payments.py --batch-size 100
+```
+
+Endpoint booking dan payment tercantum pada [`docs/06-api-contract.md`](docs/06-api-contract.md). Detail lifecycle, transaksi konfirmasi, migration, dan hasil test aktual dicatat di [`docs/19-milestone-4-booking-payment.md`](docs/19-milestone-4-booking-payment.md).
 
 Jika `DATABASE_TEST_URL` tersedia, URL tersebut harus menuju database bernama persis `cafeseat_test`. Jika tidak, test URL diturunkan dari `DATABASE_URL` hanya saat database development bernama `cafeseat_dev`. Fixture memverifikasi nama database sebelum membuat dan membersihkan tabel, sehingga tidak menyentuh schema development.
 

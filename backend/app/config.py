@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     database_test_url: SecretStr | None = None
     secret_token: SecretStr | None = None
     access_token_expire_minutes: int = 30
-    payment_session_duration_minutes: int = 5
+    payment_session_duration_minutes: int = Field(default=5, gt=0)
+    payment_max_attempts: int | None = Field(default=None, gt=0)
     websocket_url: str = "ws://localhost:3001"
     redis_url: str | None = None
 

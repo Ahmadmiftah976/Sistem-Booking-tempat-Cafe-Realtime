@@ -159,14 +159,14 @@ stateDiagram-v2
 Catatan:
 
 - Pembatalan confirmed mengikuti kebijakan yang belum ditetapkan; jangan mengasumsikan refund karena tidak ada uang sungguhan.
-- `FAILED` adalah status payment; booking dapat tetap `PENDING_PAYMENT` selama sesi/ketentuan retry masih berlaku. Aturan retry payment perlu dipastikan sebelum mengimplementasikan lebih dari satu attempt.
+- `FAILED` adalah status payment; implementasi Milestone 4 membiarkan booking tetap `PENDING_PAYMENT` sampai deadline. Attempt baru boleh dibuat setelah FAILED; hanya satu attempt PENDING per booking pada satu waktu.
 - Payment success dan booking confirmed harus konsisten. Jangan meninggalkan payment success untuk booking yang ditolak tanpa keputusan kompensasi/void yang eksplisit.
 
 ## 9. Konfigurasi contoh
 
 | Konfigurasi | Nilai contoh | Fungsi |
 |---|---:|---|
-| `PAYMENT_SESSION_MINUTES` | 5 | Durasi sesi pembayaran simulasi. |
+| `PAYMENT_SESSION_DURATION_MINUTES` | 5 | Durasi sesi pembayaran simulasi; configurable melalui environment. |
 | `DEFAULT_BOOKING_MINUTES` | 120 | Durasi kunjungan default; dapat disesuaikan. |
 | `MIN_MENU_RATIO` | 0.5 | Proporsi minimum menu terhadap kapasitas. |
 | `WEBSOCKET_PUSH_SECONDS` | 5 | Interval server push. |

@@ -18,6 +18,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.data_access.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -34,6 +35,13 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("guest_count > 0", name="positive_guest_count"),
         CheckConstraint("start_at < end_at", name="valid_time_range"),
         CheckConstraint(f"status IN ({BOOKING_STATUSES})", name="valid_status"),
+        ExcludeConstraint(
+            ("table_id", "="),
+            (text("tstzrange(start_at, end_at, '[)')"), "&&"),
+            where=text("status IN ('CONFIRMED', 'CHECKED_IN')"),
+            using="gist",
+            name="excl_bookings_table_time_no_overlap",
+        ),
         ForeignKeyConstraint(
             ["table_id", "branch_id"],
             ["cafe_tables.id", "cafe_tables.branch_id"],
@@ -97,12 +105,23 @@ class Payment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("amount >= 0", name="nonnegative_amount"),
         CheckConstraint(f"status IN ({PAYMENT_STATUSES})", name="valid_status"),
+        UniqueConstraint("transaction_reference", name="payment_transaction_reference"),
+        UniqueConstraint("booking_id", "attempt_number", name="payment_booking_attempt"),
+        CheckConstraint("attempt_number > 0", name="positive_payment_attempt"),
+        Index("ix_payments_status_deadline", "status", "deadline_at"),
+        Index(
+            "uq_payments_one_pending_per_booking",
+            "booking_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING'"),
+        ),
     )
 
     booking_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("bookings.id"), nullable=False, index=True
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    attempt_number: Mapped[int] = mapped_column(nullable=False, server_default=text("1"))
     method: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default=text("'PENDING'")

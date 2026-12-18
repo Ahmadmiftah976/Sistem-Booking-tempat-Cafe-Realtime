@@ -67,7 +67,31 @@ Backend harus memuat data dan menyimpan perubahan melalui repository/database. J
 
 Endpoint tambahan boleh ditambahkan untuk memenuhi kebutuhan teknis, tetapi perubahan harus didokumentasikan dan dites.
 
-### Endpoint tersedia pada Milestone 3
+### Endpoint tersedia setelah Milestone 4
+
+| Method | Path | Akses dan perilaku |
+|---|---|---|
+| GET | `/health/live` | Liveness process API. |
+| GET | `/health/ready` | Readiness PostgreSQL melalui `SELECT 1`; 503 jika database tidak tersedia. |
+| GET | `/api/v1/branches/{branch_id}/availability` | Publik; membutuhkan `start_at`, `end_at` berzona waktu dan `guest_count`. Hanya meja aktif/operasional tanpa booking confirmed/checked-in yang overlap. |
+| POST | `/api/v1/bookings` | Bearer token; membuat booking pending, item snapshot harga, dan sesi simulasi payment. |
+| GET | `/api/v1/bookings/{booking_id}` | Pemilik booking, owner organization, atau staff/admin branch yang terdaftar. |
+| GET | `/api/v1/me/bookings` | Booking milik pengguna terautentikasi. |
+| GET | `/api/v1/branches/{branch_id}/bookings` | Owner organization atau membership STAFF/BRANCH_ADMIN cabang tersebut. |
+| POST | `/api/v1/bookings/{booking_id}/payment-sessions` | Pemilik booking. Mengembalikan sesi PENDING yang sama bila masih aktif; membuat attempt baru setelah FAILED. |
+| GET | `/api/v1/payments/{payment_id}` | Pemilik booking; juga memicu pemeriksaan expiry untuk payment yang diambil. |
+| POST | `/api/v1/payments/{payment_id}/simulate` | Pemilik booking, hanya jika `APP_ENV` development/demo/test. Request hanya menerima `outcome` SUCCESS atau FAILED; nominal tidak diterima dari klien. Pengulangan untuk payment terminal mengembalikan hasil terminal yang sama. |
+
+Respons detail booking memuat `id`, `booking_code`, `customer_id`, `branch_id`, `table_id`, `guest_count`, rentang waktu ISO 8601, status, minimum dan total quantity menu, total uang `Decimal`, item harga snapshot, payment terakhir, dan `created_at`. Payment response memuat `id`, `booking_id`, `amount`, `attempt_number`, `method`, `status`, `deadline_at`, `paid_at`, dan `transaction_reference`; tidak memuat credential.
+
+Status bisnis: booking dibuat `PENDING_PAYMENT`; payment `PENDING`. Jika simulasi FAILED, booking tetap pending dan meja tetap tersedia. Jika deadline lewat, keduanya menjadi EXPIRED. Simulasi sukses mengunci baris meja, memeriksa ulang cabang/katalog/kapasitas/deadline/overlap, lalu mengubah payment menjadi SUCCESS dan booking menjadi CONFIRMED dalam satu transaksi serta menyimpan event outbox. Slot konflik menghasilkan payment dan booking REJECTED. HTTP 409 digunakan untuk konflik/expiry.
+
+Worker expiry dijalankan satu kali per pemanggilan (dijadwalkan eksternal): `python backend/scripts/expire_payments.py --batch-size 100`. Pemanggilan berulang aman.
+
+### Endpoint yang belum tersedia
+
+- Authentication dan CRUD master data telah tersedia melalui route Milestone 3.
+- Cancellation, check-in/check-out, review, dashboard dan realtime belum termasuk Milestone 4.
 
 `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/me` (GET/PATCH), `/api/v1/organizations` (GET/POST) dan `/api/v1/organizations/{organization_id}` (GET/PATCH/DELETE), `/api/v1/branches` (GET/POST) dan `/api/v1/branches/{branch_id}` (GET/PUT/DELETE), membership branch (GET/PUT/DELETE), tabel branch (GET/POST) dan `/api/v1/tables/{table_id}` (GET/PUT/DELETE/status PATCH), menu branch (GET/POST) dan `/api/v1/menus/{menu_id}` (GET/PUT/DELETE). Organization, branch, table, dan menu delete adalah deactivation/soft delete.
 
@@ -163,7 +187,7 @@ HTTP/1.1 422 Unprocessable Entity
 - Minimum menu dan kapasitas diperiksa oleh business logic setelah schema validation.
 - Harga dihitung di backend dari database dan disimpan sebagai snapshot.
 - Simulated payment hanya untuk pemilik booking/aktor demo yang berwenang.
-- Gunakan idempotency key pada endpoint simulasi konfirmasi untuk mencegah efek ganda.
+- Endpoint simulasi menerapkan idempotensi berbasis state pada resource payment: setelah payment terminal, request ulang mengembalikan hasil terminal tanpa mengulang efek bisnis.
 
 ## 10. Catatan kontrak
 

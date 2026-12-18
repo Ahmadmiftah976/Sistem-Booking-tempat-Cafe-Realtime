@@ -18,7 +18,7 @@ Dokumen ini membedakan keputusan yang sudah ditetapkan dengan konfigurasi contoh
 | Status booking pending | Tidak mengunci meja dan tidak masuk query availability blocker. |
 | Konfirmasi | Setelah simulasi berhasil, backend memvalidasi deadline dan availability ulang secara atomik. |
 | Minimum menu | `ceil(capacity / 2)`, berdasarkan kapasitas maksimum meja dan total item quantity. |
-| Anti-double-booking | Transaksi DB, lock meja, overlap check dan idempotency. |
+| Anti-double-booking | Transaksi DB, row lock meja, overlap check, PostgreSQL exclusion constraint untuk status confirmed/checked-in, dan idempotency payment. |
 | Realtime | Room per cabang dan event setelah commit. |
 | Audit log | namedtuple, ABC, Counter, defaultdict, set dan persistensi DB. |
 | AI Evaluator | Mock/simulasi untuk ulasan pelanggan. |
@@ -32,7 +32,7 @@ Dokumen ini membedakan keputusan yang sudah ditetapkan dengan konfigurasi contoh
 
 | Config | Contoh | Catatan |
 |---|---:|---|
-| `PAYMENT_SESSION_MINUTES` | 5 | Durasi payment session. |
+| `PAYMENT_SESSION_DURATION_MINUTES` | 5 | Durasi payment session. |
 | `DEFAULT_BOOKING_MINUTES` | 120 | Durasi kunjungan default. |
 | `MIN_MENU_RATIO` | 0.5 | Proporsi minimum menu. |
 | `WEBSOCKET_PUSH_SECONDS` | 5 | Wajib 5 detik untuk bukti materi WebSocket. |
@@ -41,13 +41,13 @@ Dokumen ini membedakan keputusan yang sudah ditetapkan dengan konfigurasi contoh
 
 ## 3. Hal yang perlu diputuskan sebelum implementasi final
 
-1. **Durasi payment session:** rancangan menggunakan contoh 5 menit. Konfirmasi apakah tetap 5 menit atau configurable per organisasi/cabang.
+1. **Durasi payment session:** Milestone 4 memakai `PAYMENT_SESSION_DURATION_MINUTES` global (default 5 menit). Rekomendasi saat ini mempertahankan durasi global untuk MVP karena belum ada kebutuhan berbeda per cabang; evaluasi ulang jika operasi cabang memerlukan SLA berbeda. Keputusan jangka panjang belum final.
 2. **Durasi booking:** contoh default 120 menit. Tentukan apakah tiap cabang dapat memiliki durasi berbeda.
 3. **Jam operasional cabang:** belum ditetapkan skemanya. Putuskan apakah booking di luar jam operasional ditolak dan bagaimana hari libur ditangani.
 4. **Kebijakan pembatalan:** kapan pelanggan boleh membatalkan booking confirmed; tidak ada refund karena pembayaran simulasi, tetapi aturan pembatalan tetap perlu jelas.
-5. **Payment retry:** tabel `payments` mendukung riwayat satu booking memiliki banyak payment attempt. Putuskan apakah attempt baru diizinkan setelah `FAILED`, berapa maksimum attempt, dan apakah deadline baru atau deadline booking yang sama digunakan. MVP dapat membatasi satu sesi aktif pada satu waktu.
-6. **Simulasi gagal:** putuskan apakah `FAILED` membiarkan booking tetap pending sampai deadline atau langsung membatalkan booking. Jangan pilih tanpa persetujuan; opsi default rancangan adalah payment failed tidak mengonfirmasi booking dan pending tidak memblokir meja.
-7. **Konflik saat simulasi sukses:** rekomendasi status payment `REJECTED`, booking `REJECTED`; konfirmasi kedua tidak berhasil. Pastikan representasi enum konsisten dengan kode.
+5. **Payment retry:** implementasi mengizinkan attempt baru setelah `FAILED`, memakai deadline baru, dan menjamin satu sesi PENDING per booking. `PAYMENT_MAX_ATTEMPTS` opsional mengatur batas; bila unset tidak ada batas. Risiko unlimited attempts adalah pertumbuhan data dan abuse request walaupun tidak ada uang sungguhan. Rekomendasi awal untuk demo adalah **3 attempt total per booking** (initial + dua retry); ini belum business rule yang disetujui dan belum menjadi default kode.
+6. **Simulasi gagal:** implementasi menetapkan payment `FAILED`; booking tetap `PENDING_PAYMENT` sampai deadline, tanpa memblokir meja.
+7. **Konflik saat simulasi sukses:** implementasi menetapkan payment dan booking `REJECTED`; konfirmasi kedua tidak berhasil.
 8. **Status meja cleaning:** putuskan apakah cleaning memblokir semua slot hingga staff menyelesaikan cleaning atau hanya status saat ini.
 9. **No-show:** belum ada kebijakan jika pelanggan confirmed tidak datang. Tentukan grace period dan siapa yang dapat menandai no-show.
 10. **Membership dan multi-role:** desain awal mengasumsikan user punya satu membership/role per cabang (`UNIQUE(user_id, branch_id)`). Jika satu user bisa memiliki beberapa role pada satu cabang, ubah model.
