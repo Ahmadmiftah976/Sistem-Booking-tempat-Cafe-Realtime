@@ -192,3 +192,11 @@ HTTP/1.1 422 Unprocessable Entity
 ## 10. Catatan kontrak
 
 Daftar endpoint adalah desain awal. OpenAPI `/openapi.json` dan README harus diperbarui sesuai implementasi aktual. Jangan mengklaim kontrak final sebelum skema Pydantic, route, response dan pengujian sinkron.
+
+## 11. Endpoint otorisasi realtime
+
+- `GET /api/v1/realtime/session`: memvalidasi bearer session existing dan mengembalikan `user_id`, tanpa mengembalikan token.
+- `POST /api/v1/realtime/authorize-branch`: body `{ "branch_id": "<uuid>" }`; memvalidasi branch aktif dan mengembalikan `user_id`, `branch_id`, serta scope `PUBLIC`, `STAFF`, `BRANCH_ADMIN`, atau `OWNER`.
+- Keduanya membutuhkan `Authorization: Bearer ...`. Endpoint kedua memberi scope publik bagi pengguna terautentikasi tanpa membership; event yang dipublikasikan tetap berisi data availability terbatas.
+
+Lihat event envelope dan alur client di [`docs/20-milestone-5-realtime-websocket.md`](20-milestone-5-realtime-websocket.md).

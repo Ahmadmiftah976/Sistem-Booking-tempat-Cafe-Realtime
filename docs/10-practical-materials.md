@@ -172,3 +172,5 @@ Wajib menunjukkan:
 ## Catatan integrasi
 
 Sepuluh materi bukan fitur yang berdiri sendiri. Audit log harus terkait request/aktivitas; database dipakai oleh API dan dashboard; retry/fallback dapat melindungi evaluator; WebSocket menyampaikan perubahan hasil proses booking; CSR/SSR menampilkan data sistem yang sama.
+
+Materi WebSocket pada milestone ini dibuktikan dengan Socket.IO server dan pengujian dua cabang/client, bukan UI monitoring. Kehadiran beberapa instance memerlukan adapter Socket.IO dan shared presence; belum diklaim tersedia.

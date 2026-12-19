@@ -164,3 +164,7 @@ Presentation menangkap domain exception dan memberikan response informatif. Jang
 Availability event disimpan dalam transactional outbox bersama perubahan booking. Outbox worker publish event setelah commit. Ini menghindari situasi database sudah berubah tetapi pesan realtime hilang karena proses publikasi gagal. Konsumen harus siap menerima event duplikat; gunakan `event_id` untuk deduplication.
 
 Redis Pub/Sub direkomendasikan bila backend dan WebSocket berjalan sebagai proses/instance berbeda. Untuk satu instance lokal, adapter sederhana dapat dipakai selama tidak mengubah kontrak event dan dapat ditingkatkan kemudian.
+
+### Implementasi Milestone 5
+
+Implementasi aktual memisahkan FastAPI, PostgreSQL transactional outbox, Redis Pub/Sub dan Node.js Socket.IO. Backend menulis event pada transaksi domain; worker mem-publish event committed secara at-least-once. Socket.IO memvalidasi sesi ke FastAPI dan mengotorisasi setiap branch join. Presence berada di memori satu instance. Rincian dan keterbatasan deployment ada di [`docs/20-milestone-5-realtime-websocket.md`](20-milestone-5-realtime-websocket.md).

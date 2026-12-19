@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     payment_max_attempts: int | None = Field(default=None, gt=0)
     websocket_url: str = "ws://localhost:3001"
     redis_url: str | None = None
+    redis_events_channel: str = "cafeseat:realtime:events"
 
     model_config = SettingsConfigDict(
         env_file=".env",

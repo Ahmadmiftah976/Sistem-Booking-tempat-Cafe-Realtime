@@ -140,3 +140,22 @@ Sandbox awal menolak akses indeks paket dan request TestClient/loopback. Instala
 - Fixture test sekarang menjalankan migration penuh ke head pada `cafeseat_test` dan menolak database selain target test. Database development hanya menerima migration yang diminta; pengujian tidak menulis ke sana. PostgreSQL development read-only verification mengonfirmasi 13 tabel, `attempt_number`, unique payment constraints, kedua payment index, extension `btree_gist`, dan exclusion constraint.
 - Uvicorn final dijalankan sementara pada port loopback 8871: `/health/live`, `/health/ready`, dan `/docs` semuanya 200; Swagger UI tersedia dan OpenAPI memuat 25 path, termasuk 8 path booking/payment.
 - Perubahan belum di-commit. Tidak memulai frontend, booking UI, payment gateway, realtime server, dashboard, cancellation atau operasional meja.
+
+## Hasil Milestone 5 — WebSocket & Realtime Monitoring (19 Desember 2026)
+
+- Node.js 24.12.0/npm 11.6.2 tersedia; Redis server lokal tidak tersedia, dan Docker daemon tidak aktif. Dependency Node dipasang melalui `npm.cmd ci`; paket runtime termasuk Socket.IO, Redis client, dotenv dan Zod. Backend menambahkan `redis>=5,<7` (terpasang redis 6.4.0). Tidak ada secret yang ditampilkan.
+- `websocket-server/` berisi server Socket.IO, validasi event, session/branch auth melalui FastAPI, room branch, presence, heartbeat, Redis subscriber dan pengujian client. Tidak ada frontend yang dibuat.
+- Backend menambah endpoint sesi/branch realtime, publisher transactional outbox, worker kontinu/`--once`, dan migrasi additive `d6e2a871c4f9` yang menambah jadwal retry persisten. Migration diterapkan pada `cafeseat_dev`; `alembic current` head `d6e2a871c4f9`; `alembic check`: tidak ada operasi baru.
+- `python -m pytest backend/tests -q --tb=short`: **45 passed** pada `cafeseat_test`. `npm.cmd test`: **3 passed**, meliputi dua client simultan, branch isolation, reconnect, presence, heartbeat lima detik dan revoke session. `pip check` bersih.
+- Redis publish/retry pada Python test menggunakan fake Redis. Test Socket.IO menginjeksikan subscriber/event, jadi tidak membuktikan Redis end-to-end. `npm.cmd audit --omit=dev` gagal mengambil advisori dari registry; audit keamanan dependency terbaru belum terverifikasi dari lingkungan ini.
+- Presence dan deduplikasi event Node masih per-process; multi-instance perlu Socket.IO Redis adapter/shared presence. Outbox bersifat at-least-once dan Pub/Sub ephemeral; client wajib resync melalui REST sesudah reconnect. Rincian ada di `docs/20-milestone-5-realtime-websocket.md`.
+- Perubahan belum di-stage/commit. `.env` dan `node_modules` diabaikan Git; tidak ada frontend atau Milestone 6.
+
+### Verifikasi Redis nyata (lanjutan)
+
+- Memurai pada `127.0.0.1:6379` memberikan Redis PING/PONG dari Python dan Node. E2E memakai channel Pub/Sub unik dan nama client subscriber unik; tidak menjalankan perintah penghapusan key.
+- `node --test tests/realRedis.integration.test.js` dengan opt-in berhasil: **1 passed**. Event berasal dari booking yang benar-benar dibuat lewat `BookingService` dan dikonfirmasi melalui `PaymentService` di `cafeseat_test`; perubahan booking/payment/outbox committed bersama.
+- Rollback sebelum commit tidak membuat event terlihat publisher. Koneksi Redis yang sengaja gagal membuat retry persisted tanpa `published_at`; retry kemudian terkirim ke Memurai. Dua Socket.IO client cabang yang sama menerima event, client cabang lain tidak. Duplicate envelope diabaikan.
+- Subscriber Node milik test diputus secara spesifik memakai Redis client id, tersambung dan subscribe kembali; event booking committed berikutnya diterima. Test juga memeriksa snapshot availability REST setelah reconnect, presence koneksi/user unik, serta heartbeat 5 detik.
+- Suite akhir: backend **45 passed**; Node normal suite **3 passed, 1 skipped** karena real Redis E2E opt-in; skenario opt-in sendiri **1 passed**; `pip check` bersih. `npm audit --omit=dev` tetap tidak dapat menghubungi registry, jadi advisory status belum terverifikasi.
+- Test E2E menambahkan baris data dengan namespace unik di `cafeseat_test` dan tidak menghapus data Redis. Tidak ada staging, commit, push, merge atau perubahan branch.

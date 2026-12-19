@@ -168,3 +168,7 @@ Jaga konfigurasi environment untuk tiap layanan. Jangan menaruh rahasia di sourc
 - README cara menjalankan semua service.
 - Screenshot demo alur pelanggan dan dashboard pengelola.
 - Output pengujian backend, frontend, WebSocket, dan Lighthouse.
+
+### Menjalankan WebSocket secara lokal
+
+Pastikan PostgreSQL, backend FastAPI, dan Redis berjalan. Salin `websocket-server/.env.example` menjadi `.env`, set konfigurasi backend `REDIS_URL`, lalu dari folder `websocket-server` jalankan `npm.cmd ci`, `npm.cmd test`, dan `npm.cmd start`. Jalankan `backend/scripts/publish_realtime_outbox.py` sebagai proses worker terpisah. Worker dapat dijalankan lebih dari satu karena claim memakai `SKIP LOCKED`; presence masih lokal satu Node process. Detail ada di dokumen Milestone 5.

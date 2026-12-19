@@ -38,3 +38,7 @@ Sebelum membuat seluruh dashboard, buktikan satu alur kecil end-to-end:
 8. Staff check-in lalu checkout dan cleaning.
 
 Setelah slice ini stabil, perluas ke multi-cabang, dashboard, laporan dan materi praktikum tambahan.
+
+### Status aktual
+
+Milestone 5 menambahkan transport realtime Node/Socket.IO, authorization via FastAPI, outbox publisher dan Redis Pub/Sub. Milestone ini tidak menambahkan frontend monitoring. Untuk completion end-to-end, Redis lokal/deployment perlu tersedia dan diuji; lihat `docs/20-milestone-5-realtime-websocket.md`.

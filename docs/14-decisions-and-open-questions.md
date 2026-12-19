@@ -57,6 +57,14 @@ Dokumen ini membedakan keputusan yang sudah ditetapkan dengan konfigurasi contoh
 14. **Lokasi cabang:** alamat dan filter lokasi diperlukan; geocoding/map/rekomendasi rute bukan bagian inti saat ini.
 15. **Review policy:** tentukan apakah hanya booking `COMPLETED` yang boleh memberi ulasan (ini adalah rekomendasi desain).
 
+### Keputusan dan pertanyaan realtime (Milestone 5)
+
+16. Event realtime menggunakan schema versi 1 dan satu channel Redis global `cafeseat:realtime:events`; Node memilah event ke room branch berdasarkan `branch_id`. Pengiriman outbox at-least-once; client harus deduplikasi/resync dan database tetap sumber kebenaran.
+17. Presence in-memory cukup untuk satu proses WebSocket lokal. Belum diputuskan adapter Socket.IO dan shared presence Redis untuk deployment multi-instance; tanpa itu, room broadcast/presence lintas instance tidak dijamin.
+18. Authorization sesi dan branch direvalidasi melalui FastAPI tiap 30 detik (configurable); keputusan interval produksi perlu ditimbang terhadap beban API dan toleransi pencabutan.
+19. Redis Pub/Sub tidak durable. Redis lokal belum tersedia pada verifikasi milestone; uji real Redis dan kebijakan operasional Redis perlu diselesaikan sebelum mengklaim E2E.
+20. Payload event saat ini publik terbatas dan meminta client refresh REST availability. Jika kebutuhan operasional admin memerlukan detail tambahan, definisikan audience/scope event dan minimisasi data sebelum menambah field.
+
 ## 4. Catatan konsistensi data
 
 - Gunakan `payments.deadline_at` sebagai sumber kebenaran deadline.

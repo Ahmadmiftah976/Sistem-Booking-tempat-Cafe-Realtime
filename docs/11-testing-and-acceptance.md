@@ -91,3 +91,7 @@ Untuk setiap pengujian dokumentasikan:
 - Bukti log/screenshot bila relevan.
 
 Jangan ubah status menjadi PASS sebelum test benar-benar dijalankan.
+
+### Hasil Milestone 5
+
+Backend regression/integration suite: 45 passed pada `cafeseat_test`. Node suite: 3 passed dan satu real Redis E2E scenario dijalankan terpisah dan passed. Skenario nyata meliputi committed booking/payment/outbox, Python Redis publish, Node subscribe, dua client satu branch, isolasi client branch lain, duplicate suppression, retry setelah koneksi gagal, subscriber reconnect, resync REST, presence, dan heartbeat lima detik. `pip check` bersih. `npm audit --omit=dev` tidak dapat mengambil advisori dari registry, sehingga audit dependency belum terverifikasi. Rincian di `docs/20-milestone-5-realtime-websocket.md`.

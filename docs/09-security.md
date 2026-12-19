@@ -62,3 +62,7 @@ UUID bukan mekanisme otorisasi. Menyembunyikan tombol di frontend juga bukan mek
 ## 5. Audit logging yang aman
 
 Catat event seperti login attempt, booking create, payment simulate, check-in/out, perubahan menu/meja dan error request. Hindari PII berlebihan. Jangan log password, access token, refresh token, `SECRET_TOKEN`, atau seluruh header Authorization.
+
+## 6. WebSocket
+
+WebSocket menggunakan session bearer CafeSeat yang sama, diverifikasi FastAPI saat handshake dan secara berkala selama koneksi. Server tidak mengimplementasikan ulang HMAC. Branch room hanya dapat dimasuki setelah otorisasi API untuk branch aktif. Origin dibatasi oleh `WS_CORS_ORIGINS`; join room dan handshake memiliki rate limit. Log mengandung connection id/branch id dan kategori error, tanpa token. Payload realtime hanya membawa identifier cabang/meja, status availability dan rentang waktu yang diperlukan; bukan booking code, payment id, data pelanggan, maupun credential. Gunakan TLS dan secret environment pada deployment.

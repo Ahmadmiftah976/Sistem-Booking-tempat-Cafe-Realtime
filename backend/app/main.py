@@ -7,6 +7,7 @@ from app.business_logic.booking_errors import DomainError
 from app.presentation.routes.booking import router as booking_router
 from app.presentation.routes.database_health import router as database_health_router
 from app.presentation.routes.health import router as health_router
+from app.presentation.routes.realtime import router as realtime_router
 from app.presentation.routes.auth_master_data import router as auth_master_data_router
 
 app = FastAPI(
@@ -18,6 +19,7 @@ app.include_router(health_router)
 app.include_router(database_health_router)
 app.include_router(auth_master_data_router)
 app.include_router(booking_router)
+app.include_router(realtime_router)
 
 
 @app.exception_handler(DomainError)

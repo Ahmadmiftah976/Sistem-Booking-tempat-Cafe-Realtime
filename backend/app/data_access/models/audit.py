@@ -44,6 +44,12 @@ class RealtimeOutbox(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         CheckConstraint("retry_count >= 0", name="nonnegative_retry_count"),
         Index("ix_realtime_outbox_published_created", "published_at", "created_at"),
+        Index(
+            "ix_realtime_outbox_next_attempt",
+            "published_at",
+            "next_attempt_at",
+            "created_at",
+        ),
     )
 
     branch_id: Mapped[UUID] = mapped_column(
@@ -55,6 +61,7 @@ class RealtimeOutbox(UUIDPrimaryKeyMixin, Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     retry_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
     branch: Mapped["Branch"] = relationship(back_populates="outbox_events")

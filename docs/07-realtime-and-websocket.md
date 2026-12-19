@@ -100,3 +100,12 @@ Konsumen harus idempotent/dapat mengabaikan event dengan `event_id` yang sudah d
 5. Pastikan klien cabang lain tidak menerima event privat.
 6. Pastikan server push berjalan setiap 5 detik dan memiliki timestamp.
 7. Simulasikan worker publish gagal, lalu pastikan outbox mencoba ulang dan event dapat dipublikasikan setelah pulih.
+
+## 10. Implementasi saat ini
+
+- Server Socket.IO Node.js berjalan pada port 3001; room menggunakan `branch:<uuid>`. Client mengirim bearer token pada handshake dan setiap join diotorisasi melalui endpoint FastAPI.
+- Backend worker membaca `realtime_outbox` memakai `FOR UPDATE SKIP LOCKED`, memvalidasi envelope, mengirim melalui Redis channel `cafeseat:realtime:events`, dan menyimpan retry/backoff bila publish gagal.
+- Pengiriman outbox bersifat at-least-once. Node melakukan deduplikasi event id terbatas di memori; Redis Pub/Sub tidak menyimpan pesan untuk subscriber offline.
+- Heartbeat dikirim setiap 5 detik kepada room yang memiliki koneksi. Presence menghitung socket aktif dan unique authenticated users, tetapi hanya dalam satu proses.
+- Saat reconnect, Socket.IO menyambung ulang client; authorization room diperiksa lagi pada join dan secara berkala. Client harus refresh snapshot availability via REST.
+- Endpoint realtime sesi/branch ada di `docs/06-api-contract.md`; test nyata dan batasan Redis lokal dicatat di `docs/20-milestone-5-realtime-websocket.md`.

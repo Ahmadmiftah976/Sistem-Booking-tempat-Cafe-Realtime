@@ -32,7 +32,9 @@ Kumpulan dokumen Markdown ini menjadi konteks, aturan, dan batasan bagi AI agent
 | `docs/15-glossary.md` | Istilah domain dan status penting. |
 | `docs/16-development-audit-and-plan.md` | Audit awal, milestone, dan hasil aktual implementasi. |
 | `docs/17-database-foundation.md` | Konfigurasi PostgreSQL, model SQLAlchemy, Alembic, seed dan integration tests. |
+| `docs/18-milestone-3-auth-master-data.md` | Authentication dan master data. |
 | `docs/19-milestone-4-booking-payment.md` | Implementasi dan bukti verifikasi booking/payment engine. |
+| `docs/20-milestone-5-realtime-websocket.md` | Arsitektur, setup, test dan batasan server realtime. |
 
 ## Konteks dan status dokumen
 
@@ -44,12 +46,12 @@ Kumpulan dokumen Markdown ini menjadi konteks, aturan, dan batasan bagi AI agent
 ## Prinsip desain paling penting
 
 **Booking `PENDING_PAYMENT` tidak mengunci meja.** Meja baru terpesan setelah backend mengonfirmasi payment dan booking secara atomik setelah memeriksa deadline serta konflik slot. Ketersediaan selalu dihitung untuk cabang, meja, dan rentang waktu tertentu.
-## Prasyarat backend
+## Prasyarat
 
 - Python 3.12 atau lebih baru dengan `pip` (`python -m pip`).
 - PostgreSQL service aktif dan database `cafeseat_dev` tersedia; kredensial koneksi diatur pada `.env`.
 - PowerShell pada Windows untuk perintah di bawah.
-- Node.js/npm dan Docker tidak diperlukan untuk menjalankan atau menguji fondasi FastAPI ini; keduanya akan digunakan pada milestone frontend/WebSocket atau container.
+- Node.js 20+ dan npm diperlukan untuk WebSocket server. Docker opsional dan bukan prasyarat karena service dapat dijalankan langsung.
 
 ## Menyiapkan dan menjalankan backend
 
@@ -130,3 +132,26 @@ Bearer token bersifat opaque, berumur `ACCESS_TOKEN_EXPIRE_MINUTES`, dan hanya H
 Jalankan suite regresi dan API dengan perintah python -m pytest dari virtual environment proyek; semua integration test hanya boleh memakai `cafeseat_test`. Dokumentasi endpoint lengkap tersedia di Swagger `/docs` dan `docs/06-api-contract.md`.
 
 Dependency pengujian (`pytest` dan `httpx2`) tercantum di `backend/requirements-dev.txt`, yang juga memasang dependency aplikasi dari `backend/requirements.txt`.
+
+## WebSocket dan realtime (Milestone 5)
+
+WebSocket server Socket.IO berada di `websocket-server/`. PostgreSQL tetap menjadi sumber kebenaran; backend memasukkan event ke transactional outbox, worker menerbitkannya ke Redis Pub/Sub, lalu Node.js mengirimnya ke room `branch:<branch_id>`. Siapkan Redis lokal (contoh Redis pada `localhost:6379`) dan backend yang berjalan sebelum menjalankan worker dan server realtime.
+
+```powershell
+cd websocket-server
+npm.cmd ci
+Copy-Item .env.example .env # hanya jika .env belum tersedia
+npm.cmd test
+npm.cmd start
+```
+
+Konfigurasi backend `.env` membutuhkan `REDIS_URL` dan `REDIS_EVENTS_CHANNEL`; WebSocket `.env` memakai variabel di `websocket-server/.env.example`. Jangan salin credential nyata ke dokumentasi atau Git. Worker outbox berjalan terus-menerus dan aman dijalankan oleh beberapa worker karena menggunakan `FOR UPDATE SKIP LOCKED`:
+
+```powershell
+cd ..
+.\.venv\Scripts\python.exe backend/scripts/publish_realtime_outbox.py
+# Satu batch untuk pemeriksaan manual:
+.\.venv\Scripts\python.exe backend/scripts/publish_realtime_outbox.py --once
+```
+
+Sesudah reconnect, client harus mengambil snapshot terbaru melalui REST availability sebelum memperlakukan event berikutnya sebagai update incremental. Panduan komponen, event dan batas operasional ada di [`docs/20-milestone-5-realtime-websocket.md`](docs/20-milestone-5-realtime-websocket.md). Pengembangan UI monitoring tetap berada di milestone selanjutnya.
