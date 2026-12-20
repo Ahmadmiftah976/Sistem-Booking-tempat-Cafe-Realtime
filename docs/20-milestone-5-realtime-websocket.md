@@ -18,15 +18,15 @@ Expected response is `PONG`. Set the same Redis endpoint in the ignored root `.e
 
 ## Authentication, rooms and lifecycle
 
-Socket.IO handshake carries the existing CafeSeat bearer session. Node forwards it to FastAPI `GET /api/v1/realtime/session`, without implementing token digest validation a second time. Each `branch:join` request is UUID-validated and checked through `POST /api/v1/realtime/authorize-branch`. Invalid/revoked sessions are rejected; sessions and active branch memberships are revalidated every 30 seconds by default. Origins, connection rates, and room join rates are constrained. Raw bearer tokens are never logged.
+Legacy Socket.IO clients may carry a CafeSeat bearer session. The Phase 3C frontend obtains a 60-second, branch-scoped, one-use ticket through its BFF; the browser never receives the Phase 3B bearer session. The WebSocket server consumes the ticket through FastAPI with the internal `WS_TICKET_CONSUMER_SECRET` / `REALTIME_TICKET_CONSUMER_SECRET` shared setting, then keeps the backend session token server-side for the existing session and branch revalidation. Each `branch:join` request is UUID-validated, restricted to the ticket branch, and checked through `POST /api/v1/realtime/authorize-branch`. Sessions and active branch memberships are revalidated every 30 seconds by default. Origins, connection rates, and room join rates are constrained. Raw bearer tokens and tickets are never logged.
 
-Clients may join multiple authorized rooms. Disconnect removes the socket's memberships; reconnect requires a new handshake and a new authorized join. Room events contain bounded public availability data and omit booking code, payment identifiers and customer details. A client must fetch a fresh availability snapshot over REST after reconnect; WebSocket messages are notifications, not authoritative booking state.
+Clients may join multiple authorized rooms. STAFF/BRANCH_ADMIN/OWNER scopes use `branch:<branch_id>`; `PUBLIC` scope uses `branch:<branch_id>:public`. The public room receives only bounded availability/catalog events and presence/heartbeat messages. Check-in and checkout events remain in the authorized operations room. Disconnect removes the socket's scoped membership; reconnect requires a new handshake and a new authorized join. Room events omit booking code, payment identifiers and customer details. A client must fetch a fresh availability snapshot over REST after reconnect; WebSocket messages are notifications, not authoritative booking state.
 
 ## Presence, heartbeat and event contract
 
-The version 1 Redis envelope contains `event_id`, `event`, `schema_version`, `branch_id`, optional `table_id`, status and booking time interval when relevant, UTC `timestamp`, and `refresh_required`. Supported outbox events are availability changed, booking confirmed/expired/cancelled, customer check-in/out and table status changed. The publisher validates schema and branch consistency and maps confirmed booking state to `RESERVED`; customer check-in maps to `OCCUPIED`. It strips identifiers not needed by clients.
+The version 1 Redis envelope contains `event_id`, `event`, `schema_version`, `branch_id`, optional `table_id`, status and booking time interval when relevant, UTC `timestamp`, and `refresh_required`. Supported outbox events are availability changed, booking confirmed/expired/cancelled, customer check-in/out, table status changed, and menu catalog changed. Staff check-in, checkout, cleaning completion, table changes, and menu changes use transactional outbox rows. The publisher validates schema and branch consistency and maps confirmed booking state to `RESERVED`; customer check-in maps to `OCCUPIED`. It strips identifiers not needed by clients.
 
-The Socket.IO process tracks active sockets separately from unique authenticated users; opening multiple tabs counts as multiple connections but one user. `ONLINE_USERS_UPDATED` is emitted when branch presence changes. `SERVER_HEARTBEAT` is pushed every five seconds to occupied branch rooms with UTC timestamp, branch counts and global count fields. Timers are cleared on shutdown.
+The Socket.IO process tracks active sockets separately from unique authenticated users; opening multiple tabs counts as multiple connections but one user. `ONLINE_USERS_UPDATED` is emitted when branch presence changes. `SERVER_HEARTBEAT` is pushed every five seconds to occupied staff and public branch rooms with UTC timestamp, branch counts and global count fields. Timers are cleared on shutdown.
 
 ## Delivery and operational limitations
 
@@ -41,6 +41,10 @@ Multiple outbox workers can claim different rows using PostgreSQL row locks. Pre
 - PostgreSQL migration `d6e2a871c4f9` applied to `cafeseat_dev`; Alembic current is head and `alembic check` reports no new operations. Test fixture independently applies full history only to `cafeseat_test`.
 - `pip check`: no broken requirements. npm audit could not reach the registry from this environment, so the current audit status could not be independently refreshed.
 - No browser UI or frontend dashboard was implemented in this milestone.
+
+### Phase 3C client integration
+
+The staff monitoring page requests a scoped ticket, joins `branch:<branch_id>`, deduplicates event IDs, displays connection/presence/heartbeat state, and refetches REST table/booking snapshots after room join, operational events, and reconnect. If the ticket consumer secret is not configured identically in backend and WebSocket environments, realtime fails closed and the UI remains in REST/offline state. The in-memory one-use ticket store requires a single FastAPI process; multi-worker use requires shared atomic storage before deployment.
 
 ## Real Redis verification continuation
 
@@ -59,6 +63,8 @@ The test verified the following against real Redis and real Socket.IO clients:
 - Two server heartbeat timestamps were checked for a 4.9–5.3 second interval.
 
 The final full suite after this integration run: backend **45 passed** on `cafeseat_test`; normal Node suite **3 passed, 1 skipped** (the opt-in real Redis scenario is run separately and passed). `pip check` was clean. `npm audit --omit=dev` was retried, but the npm registry audit endpoint remained unavailable; dependency advisory status is still unverified.
+
+Runtime acceptance later identified that `PUBLIC` authorization previously joined the same Socket.IO room as staff. Source now separates public and operations rooms and allows only availability/catalog event types into the public room. A regression test verifies a public client receives a booking availability update but not a `CUSTOMER_CHECKED_IN` event. Runtime reload and Redis subscription must be verified before treating this change as deployed.
 
 To repeat the opt-in run in PowerShell from `websocket-server` without echoing the Redis URL:
 

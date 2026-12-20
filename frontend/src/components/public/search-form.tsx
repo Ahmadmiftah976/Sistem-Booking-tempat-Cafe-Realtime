@@ -1,0 +1,4 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+export function SearchForm({ initialQuery = "" }: { initialQuery?: string }) { const [query, setQuery] = useState(initialQuery); const router = useRouter(); function submit(event: FormEvent) { event.preventDefault(); const params = new URLSearchParams(); if (query.trim()) params.set("q", query.trim()); router.push(`/cafes${params.size ? `?${params}` : ""}`); } return <form className="public-search" onSubmit={submit}><label htmlFor="cafe-search">Where would you like to sit?</label><div><span aria-hidden="true">⌕</span><input id="cafe-search" name="q" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cafe, neighborhood, or address" /><button type="submit">Explore <span aria-hidden="true">→</span></button></div><small>Search the cafes and branches in our directory.</small></form>; }

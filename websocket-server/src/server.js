@@ -7,7 +7,7 @@ import { loadConfig } from "./config/index.js";
 import { createBackendAuth } from "./middleware/backendAuth.js";
 import { PresenceService } from "./services/presence.js";
 import { createLogger } from "./services/logger.js";
-import { attachBranchRooms } from "./rooms/branchRooms.js";
+import { attachBranchRooms, publicBranchRoom } from "./rooms/branchRooms.js";
 import { createRedisEventGateway } from "./events/gateway.js";
 import { createRedisSubscriber } from "./adapters/redisSubscriber.js";
 
@@ -47,15 +47,18 @@ export function createRealtimeServer({
     }
     attempts.push(now);
     connectionRates.set(ip, attempts);
+    const ticket = socket.handshake.auth?.ticket;
+    const branchId = socket.handshake.auth?.branch_id;
     const token = socket.handshake.auth?.token;
-    const identity = await authenticateToken(token);
+    const identity = await authenticateToken(ticket ?? token, branchId);
     if (!identity) {
       logger("warn", "socket_authentication_rejected", { reason: "invalid_or_expired_session" });
       next(new Error("unauthorized"));
       return;
     }
     socket.data.userId = identity.userId;
-    socket.data.token = token;
+    socket.data.token = identity.sessionToken ?? token ?? ticket;
+    socket.data.allowedBranchId = identity.branchId ?? null;
     socket.data.authRevalidateIntervalMs = config.authRevalidateIntervalMs;
     next();
   });
@@ -68,6 +71,16 @@ export function createRealtimeServer({
     for (const branchId of branchIds) {
       const counts = presence.branchCounts(branchId);
       io.to(`branch:${branchId}`).emit("SERVER_HEARTBEAT", {
+        event_id: randomUUID(),
+        event: "SERVER_HEARTBEAT",
+        schema_version: 1,
+        branch_id: branchId,
+        timestamp: new Date().toISOString(),
+        ...counts,
+        global_active_connections: presence.globalCounts().active_connections,
+        global_unique_online_users: presence.globalCounts().unique_online_users,
+      });
+      io.to(publicBranchRoom(branchId)).emit("SERVER_HEARTBEAT", {
         event_id: randomUUID(),
         event: "SERVER_HEARTBEAT",
         schema_version: 1,
@@ -102,7 +115,7 @@ export function createRealtimeServer({
 
 export async function startServer(config = loadConfig()) {
   const logger = createLogger();
-  const auth = createBackendAuth({ backendApiUrl: config.backendApiUrl });
+  const auth = createBackendAuth({ backendApiUrl: config.backendApiUrl, ticketConsumerSecret: config.ticketConsumerSecret });
   const subscriber = createRedisSubscriber({
     redisUrl: config.redisUrl,
     channel: config.redisEventsChannel,

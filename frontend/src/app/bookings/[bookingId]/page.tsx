@@ -1,0 +1,2 @@
+import {BookingDetail} from "@/components/public/booking-detail";import {SiteHeader} from "@/components/public/site-header";
+export default async function BookingPage({params}:{params:Promise<{bookingId:string}>}){const {bookingId}=await params;return <div className="public-site"><SiteHeader/><main className="customer-flow-page"><p className="eyebrow"><span className="eyebrow-rule"/> BOOKING DETAILS</p><h1>Your visit,<br/><em>in view.</em></h1><BookingDetail id={bookingId}/></main></div>}

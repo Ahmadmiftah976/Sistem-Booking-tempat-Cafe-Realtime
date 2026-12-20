@@ -2,6 +2,12 @@ import { randomUUID } from "node:crypto";
 import { joinRequestSchema, leaveRequestSchema, realtimeEventSchema } from "../events/contract.js";
 
 export const branchRoom = (branchId) => `branch:${branchId}`;
+export const publicBranchRoom = (branchId) => `branch:${branchId}:public`;
+export const ticketAllowsBranch = (ticketBranchId, branchId) => !ticketBranchId || ticketBranchId === branchId;
+
+function roomForScope(branchId, scope) {
+  return scope === "PUBLIC" ? publicBranchRoom(branchId) : branchRoom(branchId);
+}
 
 export function attachBranchRooms({ io, presence, authenticateToken, authorizeBranch, logger }) {
   const joinRates = new Map();
@@ -9,6 +15,14 @@ export function attachBranchRooms({ io, presence, authenticateToken, authorizeBr
   function emitPresence(branchId, eventName = "ONLINE_USERS_UPDATED") {
     const counts = presence.branchCounts(branchId);
     io.to(branchRoom(branchId)).emit(eventName, {
+      event_id: randomUUID(),
+      event: eventName,
+      schema_version: 1,
+      branch_id: branchId,
+      timestamp: new Date().toISOString(),
+      ...counts,
+    });
+    io.to(publicBranchRoom(branchId)).emit(eventName, {
       event_id: randomUUID(),
       event: eventName,
       schema_version: 1,
@@ -40,11 +54,22 @@ export function attachBranchRooms({ io, presence, authenticateToken, authorizeBr
       const branches = presence.branchesFor(socket.id);
       for (const branchId of branches) {
         const authorization = await authorizeBranch(socket.data.token, branchId);
-        if (!authorization) {
+        const scopes = socket.data.branchScopes ?? new Map();
+        const previousScope = scopes.get(branchId);
+        if (!authorization || authorization.scope !== previousScope) {
           presence.leave(socket.id, branchId);
-          await socket.leave(branchRoom(branchId));
+          await socket.leave(roomForScope(branchId, previousScope));
+          scopes.delete(branchId);
+          socket.data.branchScopes = scopes;
           emitPresence(branchId);
-          logger("warn", "branch_membership_revoked", { branch_id: branchId, connection_id: socket.id });
+          if (authorization && ticketAllowsBranch(socket.data.allowedBranchId, branchId)) {
+            await socket.join(roomForScope(branchId, authorization.scope));
+            scopes.set(branchId, authorization.scope);
+            presence.join(socket.id, branchId);
+            emitPresence(branchId);
+          } else {
+            logger("warn", "branch_membership_revoked", { branch_id: branchId, connection_id: socket.id });
+          }
         }
       }
       // Each branch check revalidates both session status and current membership.
@@ -58,13 +83,19 @@ export function attachBranchRooms({ io, presence, authenticateToken, authorizeBr
         return;
       }
       const { branch_id: branchId } = parsed.data;
+      if (!ticketAllowsBranch(socket.data.allowedBranchId, branchId)) {
+        acknowledge({ ok: false, code: "BRANCH_ACCESS_DENIED" });
+        return;
+      }
       const authorization = await authorizeBranch(socket.data.token, branchId);
       if (!authorization) {
         logger("warn", "branch_join_rejected", { connection_id: socket.id, branch_id: branchId, reason: "unauthorized" });
         acknowledge({ ok: false, code: "BRANCH_ACCESS_DENIED" });
         return;
       }
-      await socket.join(branchRoom(branchId));
+      await socket.join(roomForScope(branchId, authorization.scope));
+      socket.data.branchScopes ??= new Map();
+      socket.data.branchScopes.set(branchId, authorization.scope);
       const added = presence.join(socket.id, branchId);
       logger("info", "branch_room_joined", { connection_id: socket.id, branch_id: branchId, access_scope: authorization.scope });
       if (added) emitPresence(branchId);
@@ -79,7 +110,9 @@ export function attachBranchRooms({ io, presence, authenticateToken, authorizeBr
       }
       const { branch_id: branchId } = parsed.data;
       const removed = presence.leave(socket.id, branchId);
-      await socket.leave(branchRoom(branchId));
+      const scope = socket.data.branchScopes?.get(branchId);
+      await socket.leave(roomForScope(branchId, scope));
+      socket.data.branchScopes?.delete(branchId);
       if (removed) emitPresence(branchId);
       acknowledge({ ok: true, branch_id: branchId });
     });

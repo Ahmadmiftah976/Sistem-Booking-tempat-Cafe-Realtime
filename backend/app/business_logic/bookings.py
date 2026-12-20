@@ -204,8 +204,8 @@ class BookingService:
         bookings = self._repository.list_customer_bookings(customer_id)
         return [booking_out(booking) for booking in bookings]
 
-    def list_branch(self, branch_id: UUID) -> list[dict]:
-        bookings = self._repository.list_branch_bookings(branch_id)
+    def list_branch(self, branch_id: UUID, limit: int = 200, offset: int = 0) -> list[dict]:
+        bookings = self._repository.list_branch_bookings(branch_id, limit, offset)
         for booking in bookings:
             self._expiration.expire_for_booking(booking.id)
-        return [booking_out(booking) for booking in self._repository.list_branch_bookings(branch_id)]
+        return [booking_out(booking) for booking in self._repository.list_branch_bookings(branch_id, limit, offset)]

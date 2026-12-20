@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.business_logic.security import authenticate, create_session, enforce_rate_limit, hash_password, token_digest, verify_password
 from app.data_access.database import get_session
-from app.data_access.models import AuthSession, Branch, BranchMembership, CafeTable, MenuItem, Organization, User
+from app.data_access.models import AuthSession, Branch, BranchMembership, CafeTable, MenuItem, Organization, RealtimeOutbox, User
 from app.presentation.schemas import BranchIn, BranchOut, LoginIn, MembershipIn, MembershipOut, MenuIn, MenuOut, MenuPatch, OrgIn, OrganizationOut, ProfilePatch, RegisterIn, TableIn, TableOut, TablePatch, TokenOut, UserOut
 
 router = APIRouter(prefix="/api/v1", tags=["authentication", "master data"])
@@ -99,6 +99,29 @@ def logout(authorization: str | None = Header(default=None), db: Session = Depen
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
     return user
+
+
+@router.get("/me/permissions")
+def my_permissions(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """Return only the caller's own operational scopes for role-aware navigation."""
+    memberships = db.execute(
+        select(BranchMembership.branch_id, BranchMembership.role)
+        .join(Branch, Branch.id == BranchMembership.branch_id)
+        .where(BranchMembership.user_id == user.id, Branch.is_active.is_(True))
+    ).all()
+    owned_branches = db.execute(
+        select(Branch.id)
+        .join(Organization, Organization.id == Branch.organization_id)
+        .where(Organization.owner_id == user.id, Organization.is_active.is_(True), Branch.is_active.is_(True))
+    ).all()
+    owned_organizations = db.scalars(
+        select(Organization.id).where(Organization.owner_id == user.id, Organization.is_active.is_(True))
+    ).all()
+    return {
+        "branch_roles": {str(branch_id): role for branch_id, role in memberships if role in {"STAFF", "BRANCH_ADMIN"}},
+        "owned_branches": [str(branch_id) for (branch_id,) in owned_branches],
+        "owned_organizations": [str(organization_id) for organization_id in owned_organizations],
+    }
 
 
 @router.patch("/me", response_model=UserOut)
@@ -224,7 +247,10 @@ def create_table(branch_id: UUID, payload: TableIn, user: User = Depends(current
     require_branch(db, user, branch_id, {"BRANCH_ADMIN"})
     if payload.operational_status not in {"ACTIVE", "CLEANING", "MAINTENANCE"}: raise HTTPException(422, "Invalid operational status")
     table = CafeTable(branch_id=branch_id, **payload.model_dump()); db.add(table)
-    try: db.commit()
+    try:
+        db.flush()
+        db.add(RealtimeOutbox(branch_id=branch_id, event_type="TABLE_STATUS_CHANGED", payload={"branch_id": str(branch_id), "table_id": str(table.id), "status": table.operational_status}))
+        db.commit()
     except IntegrityError: db.rollback(); raise HTTPException(409, "Table code already exists for this branch") from None
     db.refresh(table); return table
 
@@ -250,6 +276,7 @@ def update_table(table_id: UUID, payload: TablePatch, user: User = Depends(curre
     if any(value is None for value in updates.values()): raise HTTPException(422, "Table fields cannot be null")
     if "operational_status" in updates and updates["operational_status"] not in {"ACTIVE", "CLEANING", "MAINTENANCE"}: raise HTTPException(422, "Invalid operational status")
     for key, value in updates.items(): setattr(table, key, value)
+    db.add(RealtimeOutbox(branch_id=table.branch_id, event_type="TABLE_STATUS_CHANGED", payload={"branch_id": str(table.branch_id), "table_id": str(table.id), "status": table.operational_status, "is_active": table.is_active}))
     try: db.commit()
     except IntegrityError: db.rollback(); raise HTTPException(409, "Table code already exists for this branch") from None
     db.refresh(table); return table
@@ -257,14 +284,18 @@ def update_table(table_id: UUID, payload: TablePatch, user: User = Depends(curre
 
 @router.delete("/tables/{table_id}", status_code=204)
 def deactivate_table(table_id: UUID, user: User = Depends(current_user), db: Session = Depends(get_session)):
-    table = _editable_table(table_id, user, db); table.is_active = False; db.commit(); return Response(status_code=204)
+    table = _editable_table(table_id, user, db); table.is_active = False
+    db.add(RealtimeOutbox(branch_id=table.branch_id, event_type="TABLE_STATUS_CHANGED", payload={"branch_id": str(table.branch_id), "table_id": str(table.id), "status": table.operational_status, "is_active": False}))
+    db.commit(); return Response(status_code=204)
 
 
 @router.patch("/tables/{table_id}/operational-status", response_model=TableOut)
 def update_table_status(table_id: UUID, status: str = Query(...), user: User = Depends(current_user), db: Session = Depends(get_session)):
     table = _editable_table(table_id, user, db)
     if status not in {"ACTIVE", "CLEANING", "MAINTENANCE"}: raise HTTPException(422, "Invalid operational status")
-    table.operational_status = status; db.commit(); db.refresh(table); return table
+    table.operational_status = status
+    db.add(RealtimeOutbox(branch_id=table.branch_id, event_type="TABLE_STATUS_CHANGED", payload={"branch_id": str(table.branch_id), "table_id": str(table.id), "status": status, "is_active": table.is_active}))
+    db.commit(); db.refresh(table); return table
 
 
 @router.get("/branches/{branch_id}/menus", response_model=list[MenuOut])
@@ -274,10 +305,18 @@ def list_menus(branch_id: UUID, db: Session = Depends(get_session)):
     return list(db.scalars(select(MenuItem).where(MenuItem.branch_id == branch_id, MenuItem.is_available.is_(True)).order_by(MenuItem.name)))
 
 
+@router.get("/branches/{branch_id}/menus/manage", response_model=list[MenuOut])
+def list_menus_for_management(branch_id: UUID, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    require_branch(db, user, branch_id, {"BRANCH_ADMIN"})
+    return list(db.scalars(select(MenuItem).where(MenuItem.branch_id == branch_id).order_by(MenuItem.name)))
+
+
 @router.post("/branches/{branch_id}/menus", status_code=201, response_model=MenuOut)
 def create_menu(branch_id: UUID, payload: MenuIn, user: User = Depends(current_user), db: Session = Depends(get_session)):
     require_branch(db, user, branch_id, {"BRANCH_ADMIN"})
-    item = MenuItem(branch_id=branch_id, **payload.model_dump()); db.add(item); db.commit(); db.refresh(item); return item
+    item = MenuItem(branch_id=branch_id, **payload.model_dump()); db.add(item); db.flush()
+    db.add(RealtimeOutbox(branch_id=branch_id, event_type="MENU_CATALOG_CHANGED", payload={"branch_id": str(branch_id)}))
+    db.commit(); db.refresh(item); return item
 
 
 def _editable_menu(menu_id: UUID, user: User, db: Session) -> MenuItem:
@@ -300,9 +339,12 @@ def update_menu(menu_id: UUID, payload: MenuPatch, user: User = Depends(current_
     updates = payload.model_dump(exclude_unset=True)
     if any(value is None for key, value in updates.items() if key != "description"): raise HTTPException(422, "Menu fields cannot be null")
     for key, value in updates.items(): setattr(item, key, value)
+    db.add(RealtimeOutbox(branch_id=item.branch_id, event_type="MENU_CATALOG_CHANGED", payload={"branch_id": str(item.branch_id)}))
     db.commit(); db.refresh(item); return item
 
 
 @router.delete("/menus/{menu_id}", status_code=204)
 def deactivate_menu(menu_id: UUID, user: User = Depends(current_user), db: Session = Depends(get_session)):
-    item = _editable_menu(menu_id, user, db); item.is_available = False; db.commit(); return Response(status_code=204)
+    item = _editable_menu(menu_id, user, db); item.is_available = False
+    db.add(RealtimeOutbox(branch_id=item.branch_id, event_type="MENU_CATALOG_CHANGED", payload={"branch_id": str(item.branch_id)}))
+    db.commit(); return Response(status_code=204)

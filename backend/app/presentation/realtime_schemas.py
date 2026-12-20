@@ -15,6 +15,24 @@ class RealtimeSessionOut(BaseModel):
     user_id: UUID
 
 
+class RealtimeTicketIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ticket: str
+    branch_id: UUID
+
+
+class RealtimeTicketOut(BaseModel):
+    ticket: str
+    branch_id: UUID
+    expires_at: AwareDatetime
+
+
+class RealtimeTicketConsumeOut(BaseModel):
+    user_id: UUID
+    branch_id: UUID
+    session_token: str
+
+
 class RealtimeBranchAuthorizationOut(BaseModel):
     user_id: UUID
     branch_id: UUID
@@ -32,6 +50,7 @@ class RealtimeEventOut(BaseModel):
         "CUSTOMER_CHECKED_IN",
         "CUSTOMER_CHECKED_OUT",
         "TABLE_STATUS_CHANGED",
+        "MENU_CATALOG_CHANGED",
     ]
     schema_version: Literal[1] = 1
     branch_id: UUID

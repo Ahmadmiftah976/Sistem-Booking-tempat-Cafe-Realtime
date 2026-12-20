@@ -45,7 +45,8 @@ async function createHarness({ authRevalidateIntervalMs = 30000 } = {}) {
     authorizeBranch: async (token, branchId) => {
       if (!tokens.has(token) || branchId === inactiveBranch) return null;
       if (branchId === branchA && tokens.get(token) === userA) return { scope: "STAFF" };
-      if (branchId === branchB && tokens.get(token) === userB) return { scope: "PUBLIC" };
+      if (branchId === branchB && tokens.get(token) === userB) return { scope: "STAFF" };
+      if (branchId === branchB && tokens.get(token) === userA) return { scope: "PUBLIC" };
       return null;
     },
     redisSubscriber: subscriber,
@@ -167,6 +168,51 @@ test("two clients get isolated branch events, presence counts, reconnect authori
   await reconnected;
   assert.equal((await joinedAgain).ok, true);
   assert.ok(harness.logs.some(([, event]) => event === "branch_room_joined"));
+});
+
+test("PUBLIC scope receives availability updates but not private staff operation events", async (t) => {
+  const harness = await createHarness();
+  t.after(() => harness.close());
+  const staff = harness.connect("token-user-b-abcdefghijklmnopqrstuvwxyz", branchB);
+  const publicClient = harness.connect("token-user-a-abcdefghijklmnopqrstuvwxyz", branchB);
+  const [, , staffJoined, publicJoined] = await Promise.all([
+    once(staff, "connect"), once(publicClient, "connect"),
+    staff.joinAcknowledgement(), publicClient.joinAcknowledgement(),
+  ]);
+  assert.equal(staffJoined.access_scope, "STAFF");
+  assert.equal(publicJoined.access_scope, "PUBLIC");
+
+  let publicAvailability = 0;
+  let publicCheckIn = 0;
+  let staffCheckIn = 0;
+  publicClient.on("BOOKING_CONFIRMED", () => { publicAvailability += 1; });
+  publicClient.on("CUSTOMER_CHECKED_IN", () => { publicCheckIn += 1; });
+  staff.on("CUSTOMER_CHECKED_IN", () => { staffCheckIn += 1; });
+  const base = {
+    schema_version: 1,
+    branch_id: branchB,
+    table_id: "44444444-4444-4444-8444-444444444444",
+    timestamp: new Date().toISOString(),
+    refresh_required: true,
+  };
+  assert.equal(harness.realtime.gateway.handleMessage(JSON.stringify({
+    ...base,
+    event_id: "66666666-6666-4666-8666-666666666666",
+    event: "BOOKING_CONFIRMED",
+    status: "RESERVED",
+    start_at: "2027-01-01T10:00:00Z",
+    end_at: "2027-01-01T12:00:00Z",
+  })), true);
+  assert.equal(harness.realtime.gateway.handleMessage(JSON.stringify({
+    ...base,
+    event_id: "55555555-5555-4555-8555-555555555555",
+    event: "CUSTOMER_CHECKED_IN",
+    status: "OCCUPIED",
+  })), true);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(publicAvailability, 1);
+  assert.equal(publicCheckIn, 0);
+  assert.equal(staffCheckIn, 1);
 });
 
 test("handshake rejects invalid sessions without logging bearer tokens", async (t) => {

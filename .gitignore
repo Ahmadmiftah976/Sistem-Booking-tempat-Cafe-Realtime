@@ -16,11 +16,13 @@ __pycache__/
 # JavaScript
 node_modules/
 .next/
+.next-build/
 dist/
 build/
 
 # Logs and local editor state
 logs/*.log
+logs/*.jsonl
 .vscode/
 .idea/
 .DS_Store
