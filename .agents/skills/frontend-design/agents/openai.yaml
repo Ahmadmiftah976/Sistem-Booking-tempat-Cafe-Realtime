@@ -1,4 +1,0 @@
-interface:
-  display_name: "Frontend Design"
-  short_description: "Interfaces with a point of view, not a template"
-  default_prompt: "$frontend-design Build a landing page for our invoice API that doesn't look like every other SaaS site"

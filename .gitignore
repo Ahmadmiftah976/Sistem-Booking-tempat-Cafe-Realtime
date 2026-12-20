@@ -27,3 +27,6 @@ logs/*.jsonl
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local agent skills
+.agents/

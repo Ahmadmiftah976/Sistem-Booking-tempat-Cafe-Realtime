@@ -1,4 +1,0 @@
-interface:
-  display_name: "UI Design Review"
-  short_description: "Critique backed by screenshots and measurements"
-  default_prompt: "$ui-design-review Review the settings page and tell me why it looks cluttered"
