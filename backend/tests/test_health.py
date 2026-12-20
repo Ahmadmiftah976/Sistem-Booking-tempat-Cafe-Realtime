@@ -52,6 +52,7 @@ def test_database_readiness_uses_database_session(db_session) -> None:
 
 def test_settings_load_non_secret_value_from_dotenv(tmp_path, monkeypatch) -> None:
     (tmp_path / ".env").write_text("APP_ENV=loaded-from-dotenv\n", encoding="utf-8")
+    monkeypatch.delenv("APP_ENV", raising=False)
     monkeypatch.chdir(tmp_path)
 
     settings = Settings()
