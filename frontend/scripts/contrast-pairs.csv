@@ -1,0 +1,27 @@
+name,foreground,background,minimum
+body text,#302d27,#fbf9f3,4.5
+muted text and placeholder,#5f5b52,#fbf9f3,4.5
+brand link,#286447,#fbf9f3,4.5
+primary button text,#ffffff,#286447,4.5
+primary hover button text,#ffffff,#205239,4.5
+danger button text,#ffffff,#9f3025,4.5
+success state text,#24613d,#e4f1e7,4.5
+warning state text,#302d27,#f5df9e,4.5
+error state text,#9f3025,#f8e8e5,4.5
+disabled button text,#5f5b52,#f0ede4,4.5
+large display text,#286447,#fbf9f3,3
+control boundary,#77736b,#ffffff,3
+focus ring,#174ea6,#fbf9f3,3
+
+body on raised,#302d27,#ffffff,4.5
+body on subtle,#302d27,#f0ede4,4.5
+muted on raised,#5f5b52,#ffffff,4.5
+muted on subtle,#5f5b52,#f0ede4,4.5
+brand link on raised,#286447,#ffffff,4.5
+reserved label,#302d27,#eeeae0,4.5
+occupied label,#ffffff,#286447,4.5
+cleaning label,#302d27,#f5df9e,4.5
+unavailable label,#9f3025,#f8e8e5,4.5
+selected navigation,#286447,#fbf9f3,4.5
+auth error text,#9f3025,#fbe9e5,4.5
+password visibility action,#286447,#f0ede4,4.5

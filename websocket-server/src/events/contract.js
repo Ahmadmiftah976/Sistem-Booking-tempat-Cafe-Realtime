@@ -13,6 +13,7 @@ export const realtimeEventSchema = z.object({
     "CUSTOMER_CHECKED_IN",
     "CUSTOMER_CHECKED_OUT",
     "TABLE_STATUS_CHANGED",
+    "MENU_CATALOG_CHANGED",
   ]),
   schema_version: z.literal(1),
   branch_id: uuid,

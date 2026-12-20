@@ -1,0 +1,2 @@
+import {PaymentClient} from "@/components/public/payment-client";import {SiteHeader} from "@/components/public/site-header";
+export default async function PaymentPage({params}:{params:Promise<{paymentId:string}>}){const {paymentId}=await params;return <div className="public-site"><SiteHeader/><main className="customer-flow-page"><p className="eyebrow"><span className="eyebrow-rule"/> PAYMENT SESSION</p><h1>One last<br/><em>step.</em></h1><PaymentClient id={paymentId}/></main></div>}

@@ -1,0 +1,2 @@
+import { Suspense } from "react";import Link from "next/link";import {AuthForm} from "@/components/public/auth-form";import {SiteHeader} from "@/components/public/site-header";
+export default function LoginPage(){return <div className="public-site"><SiteHeader/><main className="auth-page"><p className="eyebrow"><span className="eyebrow-rule"/> YOUR CAFESEAT ACCOUNT</p><h1>Welcome<br/><em>back.</em></h1><p>Sign in to continue planning your cafe visit.</p><Suspense><AuthForm mode="login"/></Suspense><Link className="auth-back" href="/cafes">← Browse cafes</Link></main></div>}

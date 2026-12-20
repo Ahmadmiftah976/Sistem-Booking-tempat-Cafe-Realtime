@@ -1,0 +1,2 @@
+import {Suspense} from "react";import {AuthForm} from "@/components/public/auth-form";import {SiteHeader} from "@/components/public/site-header";
+export default function RegisterPage(){return <div className="public-site"><SiteHeader/><main className="auth-page"><p className="eyebrow"><span className="eyebrow-rule"/> START WITH A SEAT</p><h1>A place for<br/><em>you, too.</em></h1><p>Create a customer account to continue.</p><Suspense><AuthForm mode="register"/></Suspense></main></div>}

@@ -89,12 +89,14 @@ def list_my_bookings(
 @router.get("/branches/{branch_id}/bookings", response_model=list[BookingOut])
 def list_branch_bookings(
     branch_id: UUID,
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     user: User = Depends(current_user),
     db: Session = Depends(get_session),
     services: BookingServices = Depends(get_booking_services),
 ):
     require_branch(db, user, branch_id, {"STAFF", "BRANCH_ADMIN"})
-    return services.bookings.list_branch(branch_id)
+    return services.bookings.list_branch(branch_id, limit, offset)
 
 
 @router.post("/bookings/{booking_id}/payment-sessions", status_code=201, response_model=PaymentOut)

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Color Contrast Accessibility"
+  short_description: "Measured ratios for every color pair you ship"
+  default_prompt: "$color-contrast-accessibility Check all our text and border colors for WCAG AA contrast in both themes"

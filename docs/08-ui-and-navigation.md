@@ -18,6 +18,11 @@
 | Admin | Manajemen Meja | CRUD meja, kapasitas dan status operasional. |
 | Admin | Manajemen Menu | CRUD menu, harga dan ketersediaan. |
 | Admin/Pemilik | Dashboard & Laporan | Ringkasan booking, okupansi, transaksi simulasi dan filter cabang. |
+| Staff | `/staff/monitoring` | Slot-scoped table state with REST refresh and authorized realtime room. |
+| Staff | `/staff/bookings` | Branch-scoped booking code lookup and state-guarded check-in/checkout. |
+| Branch Admin/Owner | `/admin/tables`, `/admin/menus` | Master data management backed by existing CRUD APIs. |
+| Branch Admin/Owner | `/admin/dashboard` | Branch report and database status counts. |
+| Owner | `/owner/dashboard` | Organization report restricted by `organizations.owner_id`. |
 | Teknis | `/csr` dan `/ssr` | Halaman pembanding rendering. |
 | Teknis | Audit Log | Riwayat request dan aktivitas untuk admin berwenang. |
 

@@ -1,0 +1,374 @@
+[
+  {
+    "route": "/staff/monitoring",
+    "slug": "staff-monitoring",
+    "viewport": "1440x900",
+    "file": "staff-monitoring-1440x900.png",
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 56px",
+    "h1Text": "Branch monitoring",
+    "distinctFontSizes": 9,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 5,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/staff/monitoring",
+    "slug": "staff-monitoring",
+    "viewport": "1024x768",
+    "file": "staff-monitoring-1024x768.png",
+    "innerWidth": 1024,
+    "scrollWidth": 1009,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 51.2px",
+    "h1Text": "Branch monitoring",
+    "distinctFontSizes": 9,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 5,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/staff/monitoring",
+    "slug": "staff-monitoring",
+    "viewport": "390x844",
+    "file": "staff-monitoring-390x844.png",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 36px",
+    "h1Text": "Branch monitoring",
+    "distinctFontSizes": 9,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 5,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/admin/menus",
+    "slug": "admin-menus",
+    "viewport": "1440x900",
+    "file": "admin-menus-1440x900.png",
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 56px",
+    "h1Text": "Menu management",
+    "distinctFontSizes": 8,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/admin/menus",
+    "slug": "admin-menus",
+    "viewport": "1024x768",
+    "file": "admin-menus-1024x768.png",
+    "innerWidth": 1024,
+    "scrollWidth": 1009,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 51.2px",
+    "h1Text": "Menu management",
+    "distinctFontSizes": 8,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/admin/menus",
+    "slug": "admin-menus",
+    "viewport": "390x844",
+    "file": "admin-menus-390x844.png",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 36px",
+    "h1Text": "Menu management",
+    "distinctFontSizes": 8,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/admin/dashboard",
+    "slug": "admin-dashboard",
+    "viewport": "1440x900",
+    "file": "admin-dashboard-1440x900.png",
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 56px",
+    "h1Text": "Branch dashboard & report",
+    "distinctFontSizes": 11,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/admin/dashboard",
+    "slug": "admin-dashboard",
+    "viewport": "1024x768",
+    "file": "admin-dashboard-1024x768.png",
+    "innerWidth": 1024,
+    "scrollWidth": 1009,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 51.2px",
+    "h1Text": "Branch dashboard & report",
+    "distinctFontSizes": 11,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/admin/dashboard",
+    "slug": "admin-dashboard",
+    "viewport": "390x844",
+    "file": "admin-dashboard-390x844.png",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 36px",
+    "h1Text": "Branch dashboard & report",
+    "distinctFontSizes": 11,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/owner/dashboard",
+    "slug": "owner-dashboard",
+    "viewport": "1440x900",
+    "file": "owner-dashboard-1440x900.png",
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 56px",
+    "h1Text": "Organization dashboard",
+    "distinctFontSizes": 11,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/owner/dashboard",
+    "slug": "owner-dashboard",
+    "viewport": "1024x768",
+    "file": "owner-dashboard-1024x768.png",
+    "innerWidth": 1024,
+    "scrollWidth": 1009,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 51.2px",
+    "h1Text": "Organization dashboard",
+    "distinctFontSizes": 11,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "route": "/owner/dashboard",
+    "slug": "owner-dashboard",
+    "viewport": "390x844",
+    "file": "owner-dashboard-390x844.png",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "overflowX": false,
+    "bodyFont": "\"Schibsted Grotesk\", \"Schibsted Grotesk Fallback\", \"Segoe UI\", sans-serif",
+    "bodyBg": "rgb(251, 249, 243)",
+    "h1Font": "Newsreader, \"Newsreader Fallback\", Georgia, serif | 36px",
+    "h1Text": "Organization dashboard",
+    "distinctFontSizes": 11,
+    "distinctFontWeights": 5,
+    "distinctRadii": 3,
+    "distinctColors": 4,
+    "cssSheets": [
+      {
+        "href": "http://localhost:3100/_next/static/chunks/4187ge-r4-svy.css",
+        "rules": 367
+      }
+    ],
+    "headerNavs": [
+      {
+        "label": "Operations navigation",
+        "display": "flex",
+        "links": 7
+      }
+    ],
+    "alerts": []
+  }
+]

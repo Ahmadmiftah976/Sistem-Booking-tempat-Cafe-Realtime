@@ -1,5 +1,5 @@
-export function createBackendAuth({ backendApiUrl, fetchImpl = fetch, timeoutMs = 3000 }) {
-  async function request(path, token, body) {
+export function createBackendAuth({ backendApiUrl, ticketConsumerSecret = "", fetchImpl = fetch, timeoutMs = 3000 }) {
+  async function request(path, token, body, internal = false) {
     if (typeof token !== "string" || token.length < 20 || token.length > 4096) return null;
     try {
       const response = await fetchImpl(`${backendApiUrl}${path}`, {
@@ -7,6 +7,7 @@ export function createBackendAuth({ backendApiUrl, fetchImpl = fetch, timeoutMs 
         headers: {
           authorization: `Bearer ${token}`,
           ...(body ? { "content-type": "application/json" } : {}),
+          ...(internal && ticketConsumerSecret ? { "x-realtime-consumer-secret": ticketConsumerSecret } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(timeoutMs),
@@ -20,7 +21,12 @@ export function createBackendAuth({ backendApiUrl, fetchImpl = fetch, timeoutMs 
   }
 
   return {
-    async authenticate(token) {
+    async authenticate(token, branchId) {
+      if (typeof token === "string" && token.startsWith("rt_") && typeof branchId === "string") {
+        const ticket = await request("/api/v1/realtime/ticket/consume", token, { ticket: token, branch_id: branchId }, true);
+        if (!ticket || ticket.branch_id !== branchId || typeof ticket.session_token !== "string") return null;
+        return { userId: ticket.user_id, sessionToken: ticket.session_token, branchId: ticket.branch_id };
+      }
       const result = await request("/api/v1/realtime/session", token);
       return result && typeof result.user_id === "string" ? { userId: result.user_id } : null;
     },

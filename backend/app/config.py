@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     database_test_url: SecretStr | None = None
     secret_token: SecretStr | None = None
+    realtime_ticket_consumer_secret: SecretStr | None = None
     access_token_expire_minutes: int = 30
     payment_session_duration_minutes: int = Field(default=5, gt=0)
     payment_max_attempts: int | None = Field(default=None, gt=0)

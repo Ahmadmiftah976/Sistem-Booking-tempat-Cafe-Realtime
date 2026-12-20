@@ -10,13 +10,14 @@ function positiveInteger(value, fallback, name) {
 }
 
 export function loadConfig(env = process.env) {
-  const origins = (env.WS_CORS_ORIGINS ?? "http://localhost:3000,http://127.0.0.1:3000")
+  const origins = (env.WS_CORS_ORIGINS ?? "http://localhost:3000")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
   return Object.freeze({
     port: positiveInteger(env.PORT, 3001, "PORT"),
     backendApiUrl: (env.BACKEND_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, ""),
+    ticketConsumerSecret: env.WS_TICKET_CONSUMER_SECRET ?? "",
     redisUrl: env.REDIS_URL ?? "",
     redisEventsChannel: env.REDIS_EVENTS_CHANNEL ?? "cafeseat:realtime:events",
     corsOrigins: origins,

@@ -22,6 +22,7 @@ SUPPORTED_EVENTS = {
     "CUSTOMER_CHECKED_IN",
     "CUSTOMER_CHECKED_OUT",
     "TABLE_STATUS_CHANGED",
+    "MENU_CATALOG_CHANGED",
 }
 
 
@@ -142,7 +143,7 @@ class OutboxPublisher:
             status = "CLEANING"
         elif event.event_type == "TABLE_STATUS_CHANGED":
             raw_status = str(payload.get("status", "")).upper()
-            status = {
+            status = "UNAVAILABLE" if payload.get("is_active") is False else {
                 "ACTIVE": "AVAILABLE",
                 "CLEANING": "CLEANING",
                 "MAINTENANCE": "UNAVAILABLE",

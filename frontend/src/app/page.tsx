@@ -1,0 +1,16 @@
+import Link from "next/link";
+import { SiteHeader } from "@/components/public/site-header";
+import { SearchForm } from "@/components/public/search-form";
+import { getBranches } from "@/lib/api/public";
+import { ApiError } from "@/lib/api/errors";
+
+export default async function Home() {
+  let branches: Awaited<ReturnType<typeof getBranches>> = [];
+  let unavailable = false;
+  try { branches = (await getBranches()).slice(0, 3); } catch (error) { unavailable = error instanceof ApiError || error instanceof Error; }
+  return <div className="public-site"><SiteHeader /><main>
+    <section className="home-hero"><div className="hero-copy"><p className="eyebrow"><span className="eyebrow-rule" /> A better seat starts here</p><h1>Make room<br />for <em>good coffee.</em></h1><p className="hero-lede">Find a cafe that fits your day. See the places, explore their menus, and check what works before you head out.</p><SearchForm /><div className="hero-footnote"><span>01 / FIND YOUR PLACE</span><span>Built around the neighborhood</span></div></div><div className="hero-visual" aria-hidden="true"><div className="hero-photo" /><span className="photo-note">A table worth the walk <span>↗</span></span><span className="hero-index">A PLACE TO PAUSE</span></div><span className="margin-note">A little more considered.</span></section>
+    <section className="featured-section"><div className="section-kicker"><span>THE DIRECTORY</span><span>01 — 03</span></div><div className="featured-heading"><h2>Find your<br /><em>kind of place.</em></h2><p>Browse active branches from the CafeSeat directory. Your next favorite might be just around the corner.</p></div>{unavailable ? <p className="api-note" role="status">The cafe directory is temporarily unavailable. Search all listings <Link href="/cafes">when the service is back <span aria-hidden="true">↗</span></Link>.</p> : branches.length ? <div className="featured-list">{branches.map((branch, index) => <Link className="featured-row" href={`/cafes/${branch.id}`} key={branch.id}><span className="row-number">0{index + 1}</span><span className="row-main"><strong>{branch.name}</strong><small>{branch.address}</small></span><span className="row-time">{branch.timezone}</span><span className="row-arrow" aria-hidden="true">↗</span></Link>)}</div> : <p className="api-note">No active branches are listed yet.</p>}<Link className="text-action" href="/cafes">See all cafes <span aria-hidden="true">→</span></Link></section>
+    <section className="how-section" id="how-it-works"><p className="eyebrow"><span className="eyebrow-rule" /> A simpler way to show up</p><h2>Know before<br />you <em>go.</em></h2><div className="how-steps"><article><span>01</span><h3>Find a place</h3><p>Search active cafes by name or neighborhood and get to know each branch.</p></article><article><span>02</span><h3>Take a look around</h3><p>Check the address and browse the menu, all in one place.</p></article><article><span>03</span><h3>Make it your stop</h3><p>Choose a table and menu, then confirm your visit after simulated payment.</p></article></div></section>
+  </main><footer className="public-footer"><Link className="public-wordmark" href="/"><span>c</span> cafeseat</Link><p>A little more certain about where to go.</p><span>© CafeSeat · Cafe discovery</span></footer></div>;
+}

@@ -36,6 +36,7 @@ Backend harus memuat data dan menyimpan perubahan melalui repository/database. J
 | POST | `/api/v1/auth/login` | Login. |
 | POST | `/api/v1/auth/logout` | Revoke bearer session aktif. |
 | GET | `/api/v1/me` | Profil pengguna aktif. |
+| GET | `/api/v1/me/permissions` | Scope branch membership dan organisasi milik pengguna aktif. |
 | PATCH | `/api/v1/me` | Memperbarui nama profil sendiri. |
 | POST | `/api/v1/bookings` | Membuat booking `PENDING_PAYMENT` dan item menu. |
 | GET | `/api/v1/bookings/{booking_id}` | Detail booking milik pengguna/role berwenang. |
@@ -60,8 +61,13 @@ Backend harus memuat data dan menyimpan perubahan melalui repository/database. J
 | PUT/DELETE | `/api/v1/tables/{id}` | Memperbarui/menghapus meja. |
 | POST/GET | `/api/v1/branches/{id}/menus` | Membuat/melihat menu. |
 | PUT/DELETE | `/api/v1/menus/{id}` | Memperbarui/menghapus menu. |
-| GET | `/api/v1/reports/branches/{id}` | Laporan satu cabang. |
-| GET | `/api/v1/reports/organizations/{id}` | Laporan agregat multi-cabang. |
+| GET | `/api/v1/reports/branches/{id}` | Laporan satu cabang; menerima `local_date` atau timezone-aware `start_at`/`end_at`. Response period `local_date` adalah tanggal ISO atau null. |
+| GET | `/api/v1/reports/organizations/{id}` | Laporan agregat cabang aktif milik organisasi; menerima filter periode yang sama. Response period `local_date` adalah tanggal ISO atau null. |
+| POST | `/api/v1/bookings/{id}/check-in` | Staff/admin cabang atau owner mengubah CONFIRMED menjadi CHECKED_IN. |
+| POST | `/api/v1/bookings/{id}/check-out` | Staff/admin cabang atau owner mengubah CHECKED_IN menjadi COMPLETED dan meja menjadi CLEANING. |
+| POST | `/api/v1/tables/{id}/cleaning-complete` | Staff/admin cabang atau owner mengubah CLEANING menjadi ACTIVE. |
+| POST | `/api/v1/realtime/ticket` | Mengeluarkan tiket Socket.IO 60 detik, sekali pakai, untuk branch terotorisasi. |
+| POST | `/api/v1/realtime/ticket/consume` | Internal WebSocket server saja; memerlukan `X-Realtime-Consumer-Secret` dan menukar tiket satu kali. |
 | GET | `/api/v1/audit-logs` | Audit log untuk admin berwenang. |
 | POST | `/api/v1/reviews/{id}/evaluate` | Evaluasi ulasan dengan AI Evaluator simulasi. |
 
@@ -88,10 +94,18 @@ Status bisnis: booking dibuat `PENDING_PAYMENT`; payment `PENDING`. Jika simulas
 
 Worker expiry dijalankan satu kali per pemanggilan (dijadwalkan eksternal): `python backend/scripts/expire_payments.py --batch-size 100`. Pemanggilan berulang aman.
 
+### Endpoints Phase 3C
+
+`GET /api/v1/me/permissions` hanya mengembalikan role membership STAFF/BRANCH_ADMIN milik caller, branch yang dimiliki organisasi caller, dan organisasi yang dimiliki caller. Branch report membatasi STAFF; BRANCH_ADMIN dan OWNER dapat melihatnya. Organization report menggunakan `organizations.owner_id` dan hanya mengagregasi branch aktif organisasi tersebut.
+
+Branch report menerima `start_at` dan `end_at` ISO 8601 berzona waktu (opsional), menghitung booking/payment attempts berdasarkan `booking.start_at` dalam periode, dan mengembalikan snapshot status meja saat response dibuat. Nilai payment adalah simulasi. Organization report menjumlahkan hasil per branch yang dimiliki owner. Check-in, checkout, cleaning completion, dan perubahan table/menu menulis event transactional outbox dalam transaksi data yang sama.
+
+Socket.IO ticket dibuat BFF-to-FastAPI dari HttpOnly session. Ticket berumur 60 detik, branch-scoped dan one-use. FastAPI hanya mengembalikan token session ke Socket.IO server yang memegang `WS_TICKET_CONSUMER_SECRET` yang cocok dengan `REALTIME_TICKET_CONSUMER_SECRET`; browser tidak menerima bearer session. Ticket store process-local, sehingga API perlu satu worker untuk deployment lokal saat ini; desain multi-worker perlu shared one-use store sebelum horizontal scaling.
+
 ### Endpoint yang belum tersedia
 
 - Authentication dan CRUD master data telah tersedia melalui route Milestone 3.
-- Cancellation, check-in/check-out, review, dashboard dan realtime belum termasuk Milestone 4.
+- Cancellation, review, dan AI review evaluation belum termasuk Phase 3C.
 
 `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/me` (GET/PATCH), `/api/v1/organizations` (GET/POST) dan `/api/v1/organizations/{organization_id}` (GET/PATCH/DELETE), `/api/v1/branches` (GET/POST) dan `/api/v1/branches/{branch_id}` (GET/PUT/DELETE), membership branch (GET/PUT/DELETE), tabel branch (GET/POST) dan `/api/v1/tables/{table_id}` (GET/PUT/DELETE/status PATCH), menu branch (GET/POST) dan `/api/v1/menus/{menu_id}` (GET/PUT/DELETE). Organization, branch, table, dan menu delete adalah deactivation/soft delete.
 
