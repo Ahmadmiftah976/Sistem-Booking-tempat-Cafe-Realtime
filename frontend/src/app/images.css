@@ -1,0 +1,54 @@
+/* Local cafe photos replace the decorative CSS-only image placeholders. */
+.hero-photo {
+  background-image: linear-gradient(180deg, rgb(28 24 17 / 4%), rgb(28 24 17 / 8%)), url("/images/cafe-window-light.jpeg");
+  background-position: center 53%;
+  background-size: cover;
+  border-color: #c4b39b;
+}
+
+.hero-photo-detail {
+  position: absolute;
+  z-index: 1;
+  width: clamp(78px, 9vw, 132px);
+  aspect-ratio: 3 / 4;
+  border: 5px solid var(--surface-raised);
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 8px 24px rgb(32 28 20 / 22%);
+}
+
+.hero-photo-detail-counter {
+  top: 9%;
+  right: 34px;
+  background-image: url("/images/cafe-counter-evening.jpeg");
+  background-position: 47% 48%;
+}
+
+.hero-photo-detail-interior {
+  right: 36px;
+  bottom: 8%;
+  background-image: url("/images/cafe-interior-warm.jpeg");
+  background-position: 58% 66%;
+}
+
+.photo-note { z-index: 2; }
+.hero-index { z-index: 2; }
+
+.branch-photo {
+  background-image: linear-gradient(180deg, rgb(30 22 13 / 6%), rgb(30 22 13 / 12%)), url("/images/cafe-interior-warm.jpeg");
+  background-position: 54% 63%;
+  background-size: cover;
+  border: 1px solid #c4b39b;
+}
+
+@media (max-width: 600px) {
+  .hero-photo-detail {
+    width: clamp(72px, 22vw, 92px);
+    border-width: 4px;
+  }
+  .hero-photo-detail-counter { top: 5%; right: 16px; }
+  .hero-photo-detail-interior { right: 16px; bottom: 11%; }
+  .photo-note { max-width: calc(100% - 92px); }
+  .hero-index { display: none; }
+  .branch-photo { background-position: 53% 70%; }
+}

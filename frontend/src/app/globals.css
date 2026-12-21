@@ -2,6 +2,7 @@
 @import "./public.css";
 @import "./auth.css";
 @import "./customer.css";
+@import "./images.css";
 
 :root {
   color-scheme: light;

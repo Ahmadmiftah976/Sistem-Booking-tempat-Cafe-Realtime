@@ -12,10 +12,22 @@ const globalStyles = readFileSync(resolve(appDir, "globals.css"), "utf8");
 const customerStyles = readFileSync(resolve(appDir, "customer.css"), "utf8");
 const authStyles = readFileSync(resolve(appDir, "auth.css"), "utf8");
 const publicStyles = readFileSync(resolve(appDir, "public.css"), "utf8");
+const imageStyles = readFileSync(resolve(appDir, "images.css"), "utf8");
 
 describe("CafeSeat stylesheet contract", () => {
   it("loads font variables on html so :root --font-heading and --font-body resolve", () => {
     expect(layoutSource).toMatch(/<html[^>]*className=\{`\$\{display\.variable\}\s+\$\{interfaceFont\.variable\}`\}/);
+  });
+
+  it("self-hosts the CafeSeat variable fonts without Google Fonts requests", () => {
+    expect(layoutSource).toContain('from "next/font/local"');
+    expect(layoutSource).not.toContain("next/font/google");
+    expect(layoutSource).toContain('src: "./fonts/newsreader-latin.woff2"');
+    expect(layoutSource).toContain('src: "./fonts/schibsted-grotesk-latin.woff2"');
+    expect(layoutSource).toContain('variable: "--font-display"');
+    expect(layoutSource).toContain('variable: "--font-interface"');
+    expect(readFileSync(resolve(appDir, "fonts/newsreader-latin.woff2")).byteLength).toBeGreaterThan(0);
+    expect(readFileSync(resolve(appDir, "fonts/schibsted-grotesk-latin.woff2")).byteLength).toBeGreaterThan(0);
   });
 
   it("scopes foundation preview rules so they do not clobber public hero layout", () => {
@@ -57,5 +69,15 @@ describe("CafeSeat stylesheet contract", () => {
     expect(customerStyles).toContain("@media (max-width: 600px)");
     expect(customerStyles).toMatch(/@media \(max-width: 600px\)[\s\S]*?\.booking-fields\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     expect(customerStyles).toMatch(/@media \(max-width: 600px\)[\s\S]*?\.booking-history > article\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  });
+
+  it("loads the supplied local cafe photographs with cover crops", () => {
+    expect(globalStyles).toContain('@import "./images.css";');
+    for (const image of ["cafe-window-light.jpeg", "cafe-counter-evening.jpeg", "cafe-interior-warm.jpeg"]) {
+      expect(imageStyles).toContain(`/images/${image}`);
+      expect(readFileSync(resolve(process.cwd(), "public/images", image)).byteLength).toBeGreaterThan(0);
+    }
+    expect(imageStyles).toContain("background-size: cover");
+    expect(imageStyles).toMatch(/\.branch-photo\s*\{[^}]*url\("\/images\/cafe-interior-warm\.jpeg"\)/);
   });
 });
